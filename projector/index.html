@@ -172,10 +172,10 @@ button.i:hover,button.i[aria-expanded=true]{color:var(--blue)}
   </section>
 
   <section class="part" id="alerts">
-    <div class="cols">
+    <div>
       <div>
         <h2>Price alerts</h2>
-        <p class="sub">Alerts here sound and pop up while this page is open on any device. Turn on pop-ups once per device.</p>
+        <p class="sub">Alerts sound and pop up while this page is open, on any device. Turn on pop-ups once per device.</p>
         <div class="row" style="margin-bottom:10px">
           <input id="aPrice" type="number" inputmode="decimal" step="any" placeholder="Price" style="width:150px">
           <input id="aNote" type="text" placeholder="Note (optional)" style="width:200px">
@@ -184,17 +184,6 @@ button.i:hover,button.i[aria-expanded=true]{color:var(--blue)}
           <button class="sm ghost" id="aTest">Test sound</button>
         </div>
         <div class="tw"><table id="aTbl" class="stack"><thead><tr><th>Coin</th><th>When price is</th><th>Price</th><th>Now</th><th>Note</th><th>Status</th><th></th></tr></thead><tbody></tbody></table></div>
-      </div>
-      <div>
-        <h2>Telegram alerts</h2>
-        <p class="sub">These reach your phone even when every device is off. A job on GitHub checks prices every 5 to 15 minutes.</p>
-        <ol class="steps">
-          <li>Press <b>Copy for Telegram</b> below.</li>
-          <li>Open <a id="ghEdit" href="https://github.com/rbc64/tenplusdigital/edit/main/projector-alerts/alerts.json">alerts.json on GitHub</a>, replace everything with what you copied and press <b>Commit changes</b>.</li>
-          <li>Each alert messages you once, then switches itself off.</li>
-        </ol>
-        <div class="row"><button class="sm" id="tgCopy">Copy for Telegram</button><span id="tgMsg" class="note" style="margin:0;align-self:center"></span></div>
-        <textarea id="tgOut" readonly style="margin-top:8px"></textarea>
       </div>
     </div>
   </section>
@@ -475,8 +464,6 @@ function renderAlerts(){
   $("aTbl").tBodies[0].innerHTML=list.length?list.map(a=>{const now=S.prices[a.coin];
     return `<tr class="${a.fired?"no":""}"><td>${esc(a.coin)}</td><td>${a.dir==="above"?"at or above":"at or below"}</td><td>${fmt(a.price)}</td><td>${now!=null?fmt(now)+` <small style="color:var(--mute)">(${pct((a.price/now-1)*100,1)} away)</small>`:"–"}</td><td style="white-space:normal">${esc(a.note)}</td><td>${a.fired?`<span class="tag">Fired ${when(a.fired)}</span>`:`<span class="tag">Watching</span>`}</td><td><button class="sm ghost" data-del="${a.id}">Remove</button></td></tr>`}).join("")
     :`<tr><td colspan="7" class="empty">No alerts yet. Use a bell in the tables above, or add a price here.</td></tr>`;
-  const live=alerts.filter(a=>!a.fired);
-  $("tgOut").value=JSON.stringify({alerts:live.map(a=>({coin:a.coin,[a.dir]:a.price,note:a.note}))},null,2);
 }
 function jCalc(j){
   const f=j.fee/100,s=j.kind==="short"?-1:1,fut=j.kind!=="spot",L=j.lev||1;let cost=0,Q=0,N=0;
@@ -661,7 +648,6 @@ document.addEventListener("click",e=>{
 $("aAdd").addEventListener("click",()=>{addAlert(S.coin,+$("aPrice").value,$("aNote").value.trim());$("aPrice").value="";$("aNote").value=""});
 $("aPerm").addEventListener("click",async()=>{try{const r=await Notification.requestPermission();$("aPerm").textContent=r==="granted"?"Pop-ups on":"Pop-ups blocked by browser"}catch(e){$("aPerm").textContent="Pop-ups not supported here"}});
 $("aTest").addEventListener("click",()=>{unlock();setTimeout(beep,50)});
-$("tgCopy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("tgOut").value);$("tgMsg").textContent="Copied. Now paste it into alerts.json on GitHub."}catch(e){$("tgOut").select();$("tgMsg").textContent="Select-all and copy the text below."}});
 $("jLog").addEventListener("click",()=>{if(!(S.buy>0&&S.budget>0))return;
   journal.push({id:uid(),t:Date.now(),coin:S.coin,kind:FUT()?(S.dir>0?"long":"short"):"spot",lev:FUT()?S.lev:1,fee:FUT()?S.feeFut:S.feeSpot,buys:[{p:S.buy,usd:S.budget,t:Date.now()}],exit:null,closedAt:null});
   saveJ();render();$("journal").scrollIntoView({behavior:"smooth"})});
