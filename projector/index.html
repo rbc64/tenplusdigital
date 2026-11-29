@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Profit Projector · Tenplus Digital</title>
+<meta name="description" content="Profit targets, odds, DCA plans, alerts and a trade journal for Binance spot and futures.">
+<link rel="icon" href="../assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Spectral:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm trading desk tool, numbers first, honest about risk
+   IDEA: a price ladder - rungs from your entry, each a profit step, with the odds beside each rung
+   PICTURE: live candle chart with entry, break-even, targets, DCA rungs and liquidation drawn across it
+   COLOUR and TYPE: white / ink, ultramarine entry, green rungs, amber DCA, red danger; Spectral title, Inter figures
+   LAYOUT: tabs, controls, market facts, chart + ladder, then DCA, alerts and journal sections */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d0e18);--ink:light-dark(#14110f,#ecebf3);--mute:light-dark(#6b6f7a,#9a9db0);
+--line:light-dark(#e3e4e8,#262838);--panel:light-dark(#f6f7f9,#151726);--blue:light-dark(#1d2bd8,#7d86ff);--up:light-dark(#0f8a5f,#35c48a);--down:light-dark(#c93a3a,#f07070);--amber:light-dark(#b45309,#f59e0b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(3vw,16px);max-width:2200px;margin:0 auto}
+h1{font:500 clamp(32px,4vw,44px)/1.05 Spectral,Georgia,serif;margin:0 0 4px}
+h2{font:500 26px/1.15 Spectral,Georgia,serif;margin:0 0 6px}
+h3{font-size:16px;margin:20px 0 8px}
+a{color:var(--blue)}
+.sub{color:var(--mute);margin:0 0 14px;font-size:15px}
+.top{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.jump{display:flex;gap:6px;flex-wrap:wrap}.jump a{font-size:14px;text-decoration:none;color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:6px 14px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px}
+.seg button{width:auto;height:38px;padding:0 18px;background:transparent;color:var(--ink);font-weight:500}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:end;margin:14px 0 16px}
+label{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
+input,select,button,textarea{font:inherit;font-size:16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+input,select,button{height:44px;padding:0 12px}
+textarea{padding:10px 12px;min-height:90px;font-size:13px;font-family:ui-monospace,Consolas,monospace}
+input:focus-visible,select:focus-visible,button:focus-visible,textarea:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+button{background:var(--blue);color:#fff;border:0;font-weight:600;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:500}
+button.sm{height:34px;padding:0 10px;font-size:14px;width:auto}
+button.bell{height:32px;width:32px;padding:0;display:inline-grid;place-items:center;background:transparent;border:1px solid var(--line);color:var(--mute)}
+button.bell.on{color:var(--amber);border-color:var(--amber)}
+.row{display:flex;gap:6px;flex-wrap:wrap}
+.fut{display:none}body.futures .fut{display:block}body.futures span.fut{display:inline}body.futures .spot{display:none}
+.lev{display:flex;align-items:center;gap:8px}.lev input[type=range]{padding:0;accent-color:var(--blue)}.lev b{min-width:40px;text-align:right}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:0 0 14px}
+.stat{background:var(--panel);border-radius:10px;padding:10px 12px}
+.stat>span{display:block;color:var(--mute);font-size:13px}
+.stat b{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stat small{display:block;color:var(--mute);font-size:13px;line-height:1.35}
+.good{color:var(--up)}.bad{color:var(--down)}
+.main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:1250px){.main{grid-template-columns:minmax(0,1fr)}}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;align-items:center}
+.tabs button{width:auto;height:36px;padding:0 12px;font-size:14px}
+.tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tabs select{width:auto;height:36px;font-size:14px;margin-left:auto}
+.fig{position:relative;height:clamp(340px,62vh,760px);border:1px solid var(--line);border-radius:10px;background:var(--panel);cursor:crosshair}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.hint{font-size:13px;color:var(--mute);margin:6px 0 0}
+.status{font-size:14px;padding:10px 12px;border-radius:8px;background:var(--panel);margin-bottom:14px;display:none}
+.status.show{display:block}
+.warn{background:light-dark(#fdecec,#2c1416);border-radius:8px;padding:10px 12px;font-size:14px;margin-bottom:14px}
+.fired{background:light-dark(#fff4e0,#2b2010);border:1px solid var(--amber);border-radius:8px;padding:10px 12px;font-size:15px;margin-bottom:14px;display:none}
+.fired.show{display:block}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}
+th{font-size:12px;color:var(--mute);font-weight:500;text-align:right;padding:6px;border-bottom:1px solid var(--line);vertical-align:bottom}
+th:first-child,td:first-child{text-align:left}
+td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+td.p{color:var(--up);font-weight:600}td.l{color:var(--down);font-weight:600}
+tr.hit td{background:light-dark(#e9f7f0,#12291f)}
+tr.hit td:first-child::after{content:" ✓";color:var(--up)}
+tr.liq td{background:light-dark(#fdecec,#2c1416);font-weight:600}
+tr.no td{color:var(--mute)}tr.no td.p,tr.no td.l{color:var(--mute)}
+.bar{display:inline-block;width:28px;height:6px;border-radius:3px;background:var(--line);margin-left:6px;vertical-align:middle;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--up)}
+.note{font-size:13px;color:var(--mute);margin-top:10px}
+.opts{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 8px;font-size:14px;color:var(--mute)}
+.opts select{width:auto;min-width:120px;height:36px;font-size:14px;flex:none}
+.tw{overflow-x:auto}
+.tag{font-size:12px;padding:2px 8px;border-radius:20px;background:var(--panel);white-space:nowrap}.tag.bad{background:light-dark(#fdecec,#2c1416)}
+section.part{margin-top:34px;border-top:1px solid var(--line);padding-top:22px;scroll-margin-top:12px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+@media(max-width:1000px){.cols{grid-template-columns:minmax(0,1fr)}}
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:12px 0}
+.empty{color:var(--mute);font-size:14px;padding:10px 0}
+.edit td{background:var(--panel);white-space:normal}
+.edit .row input{width:130px}
+.steps{padding-left:20px;font-size:15px}.steps li{margin:4px 0}
+code{background:var(--panel);padding:1px 5px;border-radius:4px;font-size:13px;overflow-wrap:anywhere}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:8.5em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:8em;margin-inline-start:-8.5em;color:var(--mute);white-space:normal}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="band">
+  <div class="top">
+    <div><h1>Profit Projector</h1><p class="sub" style="margin:0">Profit steps with their odds, DCA plans, alerts and a trade journal, from live Binance prices.</p></div>
+    <nav class="jump"><a href="#plan">DCA</a><a href="#alerts">Alerts</a><a href="#journal">Journal</a><a href="../">Tenplus Digital</a></nav>
+  </div>
+
+  <div class="seg" id="seg"><button data-tab="spot">Spot</button><button data-tab="futures">Futures</button></div>
+
+  <div class="controls">
+    <div><label for="coin">Coin</label><select id="coin"></select></div>
+    <div><label for="budget"><span class="spot">Budget (USDT)</span><span class="fut">Margin (USDT)</span></label><input id="budget" type="number" inputmode="decimal" min="1" step="1"></div>
+    <div><label for="buy"><span class="spot">Buy price</span><span class="fut">Entry price</span></label>
+      <div class="row" style="flex-wrap:nowrap"><input id="buy" type="number" inputmode="decimal" step="any"><button class="ghost" id="useLive" style="width:auto">Live</button></div></div>
+    <div><label for="bal"><span class="spot">Account balance (USDT)</span><span class="fut">Futures wallet (USDT)</span></label><input id="bal" type="number" inputmode="decimal" min="0" step="1"></div>
+    <div class="fut"><label for="mm">Margin mode</label><select id="mm"><option value="isolated">Isolated</option><option value="cross">Cross</option></select></div>
+    <div class="fut"><label for="dir">Direction</label><select id="dir"><option value="1">Long (price up)</option><option value="-1">Short (price down)</option></select></div>
+    <div class="fut"><label for="lev">Leverage</label><div class="lev"><input id="lev" type="range" min="1" max="50" step="1"><b id="levv"></b></div></div>
+    <div><label for="fee">Fee per side</label><select id="fee"></select></div>
+    <div class="fut"><label for="mmr">Maintenance margin %</label><input id="mmr" type="number" inputmode="decimal" step="0.1" min="0"></div>
+    <div><label for="mode">Profit is</label><select id="mode"><option value="net">After fees</option><option value="gross">Before fees</option></select></div>
+  </div>
+
+  <div class="status" id="status"></div>
+  <div class="fired" id="firedBox"></div>
+  <div class="warn fut" id="futwarn"></div>
+  <div class="stats" id="stats"></div>
+
+  <div class="main">
+    <div>
+      <div class="tabs" id="tabs"></div>
+      <div class="fig" id="fig"><canvas id="cv"></canvas></div>
+      <p class="hint">Tap the chart to set the entry price at that level. The bell on any row sets a price alert.</p>
+    </div>
+    <div>
+      <div class="opts"><span>Odds from</span>
+        <select id="src"><option value="1h">last ~41 days (1h)</option><option value="4h">last ~6 months (4h)</option></select>
+        <span>waiting up to</span>
+        <select id="hz"><option value="24">24 hours</option><option value="72">3 days</option><option value="168">7 days</option><option value="720">30 days</option></select></div>
+      <div class="tw"><table id="tbl" class="stack">
+        <thead><tr><th>Profit</th><th>Price</th><th>Move</th><th>You make</th><th>From now</th><th>Hit rate</th><th>Typical time</th><th>Typical dip</th><th>Alert</th></tr></thead>
+        <tbody></tbody></table></div>
+      <h3>If it goes the wrong way</h3>
+      <div class="tw"><table id="down" class="stack">
+        <thead><tr><th>Scenario</th><th>Price</th><th>Move</th><th>You lose</th><th>From now</th><th>Happened</th><th>Alert</th></tr></thead>
+        <tbody></tbody></table></div>
+      <p class="note" id="note"></p>
+    </div>
+  </div>
+
+  <section class="part" id="plan">
+    <h2 id="dcaTitle">Dollar-cost averaging</h2>
+    <p class="sub" id="dcaSub"></p>
+    <div class="controls">
+      <div><label for="dAmt">Amount per add (USDT)</label><input id="dAmt" type="number" inputmode="decimal" min="1" step="1"></div>
+      <div><label for="dMul">Each add</label><select id="dMul"><option value="1">Same amount</option><option value="1.5">1.5× the last add</option><option value="2">2× the last add</option></select></div>
+      <div><label for="dStep">Add every</label><select id="dStep"><option value="5">5% move</option><option value="10">10% move</option><option value="15">15% move</option></select></div>
+      <div><label for="dMax">Down to</label><select id="dMax"></select></div>
+      <div><label for="dTgt">Exit at profit</label><select id="dTgt"></select></div>
+      <div><label class="row" style="align-items:center;gap:8px;height:44px;margin:0;color:var(--ink);font-size:15px"><input type="checkbox" id="dShow" style="width:18px;height:18px"> Show on chart</label></div>
+    </div>
+    <div class="tw"><table id="dca" class="stack"><thead><tr><th>Level</th><th>Price</th><th>Add</th><th>Total in</th><th>Avg entry</th><th>Exit at</th><th>Bounce needed</th><th>Profit at exit</th><th>Balance left</th><th class="futc">Liquidation</th><th>Status</th><th>Alert</th></tr></thead><tbody></tbody></table></div>
+    <p class="note" id="dcaNote"></p>
+
+    <h3>Test this plan on past prices</h3>
+    <div class="opts"><span>Start a plan at every point in the history above, give it up to</span>
+      <select id="dWait"><option value="7">7 days</option><option value="14">14 days</option><option value="30">30 days</option><option value="60">60 days</option></select>
+      <span>to reach the exit.</span><button class="sm" id="btRun">Run test</button></div>
+    <div id="btOut" class="empty">Press "Run test" to see how this exact plan would have done.</div>
+  </section>
+
+  <section class="part" id="alerts">
+    <div class="cols">
+      <div>
+        <h2>Price alerts</h2>
+        <p class="sub">Alerts here sound and pop up while this page is open on any device. Turn on pop-ups once per device.</p>
+        <div class="row" style="margin-bottom:10px">
+          <input id="aPrice" type="number" inputmode="decimal" step="any" placeholder="Price" style="width:150px">
+          <input id="aNote" type="text" placeholder="Note (optional)" style="width:200px">
+          <button class="sm" id="aAdd">Add alert for <span id="aCoin"></span></button>
+          <button class="sm ghost" id="aPerm">Turn on pop-ups</button>
+          <button class="sm ghost" id="aTest">Test sound</button>
+        </div>
+        <div class="tw"><table id="aTbl" class="stack"><thead><tr><th>Coin</th><th>When price is</th><th>Price</th><th>Now</th><th>Note</th><th>Status</th><th></th></tr></thead><tbody></tbody></table></div>
+      </div>
+      <div>
+        <h2>Telegram alerts</h2>
+        <p class="sub">These reach your phone even when every device is off. A job on GitHub checks prices every 5 to 15 minutes.</p>
+        <ol class="steps">
+          <li>Press <b>Copy for Telegram</b> below.</li>
+          <li>Open <a id="ghEdit" href="https://github.com/rbc64/tenplusdigital/edit/main/projector-alerts/alerts.json">alerts.json on GitHub</a>, replace everything with what you copied and press <b>Commit changes</b>.</li>
+          <li>Each alert messages you once, then switches itself off.</li>
+        </ol>
+        <div class="row"><button class="sm" id="tgCopy">Copy for Telegram</button><span id="tgMsg" class="note" style="margin:0;align-self:center"></span></div>
+        <textarea id="tgOut" readonly style="margin-top:8px"></textarea>
+      </div>
+    </div>
+  </section>
+
+  <section class="part" id="journal">
+    <h2>Trade journal</h2>
+    <p class="sub">Log the trades you actually take, add DCA buys, close them, and see your real results. Saved in this browser on this device; use Backup to move it to another.</p>
+    <div class="row" style="margin-bottom:12px">
+      <button class="sm" id="jLog">Log a trade from the settings above</button>
+      <button class="sm ghost" id="jCopy">Copy backup</button>
+      <button class="sm ghost" id="jShowRestore">Restore backup</button>
+    </div>
+    <div id="jRestore" style="display:none;margin-bottom:12px"><textarea id="jIn" placeholder="Paste a backup here"></textarea><div class="row" style="margin-top:6px"><button class="sm" id="jDoRestore">Restore</button><span id="jMsg" class="note" style="margin:0;align-self:center"></span></div></div>
+    <div class="res" id="jSum"></div>
+    <div class="tw"><table id="jTbl" class="stack"><thead><tr><th>Opened</th><th>Coin</th><th>Type</th><th>Buys</th><th>In</th><th>Avg entry</th><th>Exit</th><th>Result</th><th>%</th><th></th></tr></thead><tbody></tbody></table></div>
+  </section>
+  <p class="note" style="margin-top:30px">Prices from Binance. Odds, tests and projections use past prices and are not a promise; this is not financial advice.</p>
+</div>
+<script>
+{
+const COINS=["BTC","ETH","BNB","SOL","XRP","DOGE","ADA","AVAX","LINK","LTC","TRX","DOT"];
+const STEPS=[1.25,2.25,3.25,4.25,5.25,6.25,7.25,8.25,9.25,10.25];
+const IVS=["5m","15m","1h","4h","1d"];
+const HOSTS=["https://data-api.binance.vision","https://api.binance.com"];
+const FEES={spot:[["0.1","0.1% (standard)"],["0.075","0.075% (pay with BNB)"],["0","None"]],
+  futures:[["0.05","0.05% (market / taker)"],["0.045","0.045% (taker, BNB)"],["0.02","0.02% (limit / maker)"],["0","None"]]};
+const BELL='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>';
+const $=id=>document.getElementById(id);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}};
+const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const S={tab:"spot",coin:"ETH",iv:"1h",budget:50,buy:null,feeSpot:0.1,feeFut:0.05,mode:"net",zoom:"auto",dir:1,lev:5,mmr:0.5,hz:24,src:"1h",
+  bal:500,mm:"isolated",dAmt:50,dMul:1,dStep:5,dMax:90,dTgt:2.25,dShow:true,dWait:30,...load("pp3",{})};
+Object.assign(S,{live:null,candles:[],h1:[],h4:[],online:true,cache:{},fund:null,prices:{}});
+let alerts=load("pp_alerts",[]),journal=load("pp_journal",[]);
+const save=()=>{const {live,candles,h1,h4,online,cache,fund,prices,...keep}=S;store("pp3",keep)};
+const saveA=()=>store("pp_alerts",alerts),saveJ=()=>store("pp_journal",journal);
+const FUT=()=>S.tab==="futures";
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+
+const fmt=p=>{if(p==null||!isFinite(p))return"–";const a=Math.abs(p);const d=a>=1000?2:a>=10?3:a>=1?4:a>=0.01?5:7;return p.toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d})};
+const usd=v=>v==null||!isFinite(v)?"–":(v<0?"−":"")+"$"+Math.abs(v).toFixed(2);
+const pct=(v,d=2)=>v==null||!isFinite(v)?"–":(v>=0?"+":"−")+Math.abs(v).toFixed(d)+"%";
+const dur=h=>h==null?"–":h<48?Math.round(h)+"h":(h/24).toFixed(1)+"d";
+const med=a=>{if(!a.length)return null;const s=[...a].sort((x,y)=>x-y);return s[Math.floor(s.length/2)]};
+const when=t=>{const d=new Date(t);return d.toLocaleDateString("en-GB",{day:"numeric",month:"short"})+" "+d.toTimeString().slice(0,5)};
+
+$("coin").innerHTML=COINS.map(c=>`<option value="${c}">${c} / USDT</option>`).join("");
+$("dMax").innerHTML=[30,40,50,60,70,80,90].map(v=>`<option value="${v}">${v}%</option>`).join("");
+$("dTgt").innerHTML=STEPS.map(v=>`<option value="${v}">+${v}%</option>`).join("");
+$("tabs").innerHTML=IVS.map(i=>`<button class="ghost" data-iv="${i}">${i}</button>`).join("")+
+  `<select id="zoom" aria-label="Chart zoom"><option value="auto">Zoom: auto</option><option value="close">Zoom: targets</option><option value="price">Zoom: price and targets</option><option value="all">Zoom: all levels</option></select>`;
+
+function syncInputs(){
+  document.body.classList.toggle("futures",FUT());
+  for(const b of $("seg").children)b.classList.toggle("on",b.dataset.tab===S.tab);
+  $("fee").innerHTML=FEES[S.tab].map(([v,t])=>`<option value="${v}">${t}</option>`).join("");
+  $("fee").value=String(FUT()?S.feeFut:S.feeSpot);
+  for(const k of ["coin","budget","mode","mmr","bal","mm","dAmt","zoom","src"])$(k).value=S[k];
+  for(const k of ["dir","hz","dMul","dStep","dMax","dTgt","dWait"])$(k).value=String(S[k]);
+  $("lev").value=S.lev;$("levv").textContent=S.lev+"×";$("dShow").checked=S.dShow;$("aCoin").textContent=S.coin;
+  $("buy").value=S.buy??"";
+}
+
+async function get(path,hosts=HOSTS){let err;for(const h of hosts){try{const r=await fetch(h+path);if(r.ok)return await r.json();err=new Error(r.status)}catch(e){err=e}}throw err}
+function status(msg){$("status").textContent=msg||"";$("status").classList.toggle("show",!!msg)}
+const toC=k=>k.map(x=>({t:x[0],o:+x[1],h:+x[2],l:+x[3],c:+x[4]}));
+
+async function loadCandles(){
+  try{S.candles=toC(await get(`/api/v3/klines?symbol=${S.coin}USDT&interval=${S.iv}&limit=150`));
+    S.live=S.candles.at(-1).c;S.prices[S.coin]=S.live;S.online=true;status("");
+    if(!S.buy){S.buy=+S.live.toPrecision(6);$("buy").value=S.buy;save()}
+  }catch(e){S.online=false;S.candles=[];
+    status("Live prices can't load here. Open tenplusdigital.com/projector for the live chart and odds, or type a price to use the calculator.")}
+  render();
+}
+async function loadHist(){
+  const c=S.coin;
+  const [a,b]=await Promise.allSettled([get(`/api/v3/klines?symbol=${c}USDT&interval=1h&limit=1000`),get(`/api/v3/klines?symbol=${c}USDT&interval=4h&limit=1000`)]);
+  if(c!==S.coin)return;
+  S.h1=a.status==="fulfilled"?toC(a.value):[];S.h4=b.status==="fulfilled"?toC(b.value):[];S.cache={};render();
+}
+async function loadFunding(){
+  try{const r=await get(`/fapi/v1/premiumIndex?symbol=${S.coin}USDT`,["https://fapi.binance.com"]);
+    S.fund={rate:+r.lastFundingRate,next:+r.nextFundingTime,mark:+r.markPrice}}catch(e){S.fund=null}
+  render();
+}
+async function loadPrices(){
+  if(!S.online)return;
+  const want=[...new Set([S.coin,...alerts.filter(a=>!a.fired).map(a=>a.coin),...journal.filter(j=>j.exit==null).map(j=>j.coin)])];
+  try{const r=await get(`/api/v3/ticker/price?symbols=${encodeURIComponent(JSON.stringify(want.map(c=>c+"USDT")))}`);
+    for(const x of r)S.prices[x.symbol.replace(/USDT$/,"")]=+x.price;
+    S.live=S.prices[S.coin];const last=S.candles.at(-1);
+    if(last&&S.live){last.c=S.live;last.h=Math.max(last.h,S.live);last.l=Math.min(last.l,S.live)}
+    checkAlerts();render();
+  }catch(e){}
+}
+
+/* ---------- maths ---------- */
+function liqP(Q,E,WB,side,mmr){const lp=(WB-side*Q*E)/(Q*mmr-side*Q);return lp>0&&isFinite(lp)?lp:null}
+function model(){
+  const E=S.buy,M=S.budget;if(!(E>0&&M>0))return null;
+  const fut=FUT(),f=(fut?S.feeFut:S.feeSpot)/100,net=S.mode==="net";
+  if(!fut){const qty=M*(1-f)/E;
+    return{fut,E,M,f,qty,side:1,L:1,notional:M,pnl:X=>qty*X*(1-f)-M,be:E/((1-f)*(1-f)),target:p=>net?E*(1+p)/((1-f)*(1-f)):E*(1+p),liq:null}}
+  const L=S.lev,side=S.dir,N=M*L,qty=N/E,mmr=S.mmr/100,cross=S.mm==="cross",WB=cross?Math.max(S.bal,M):M;
+  return{fut,E,M,f,qty,side,notional:N,L,cross,WB,mmr,
+    pnl:X=>side*qty*(X-E)-N*f-qty*X*f,
+    target:p=>side>0?(net?E*(p/L+1+f)/(1-f):E*(1+p/L)):(net?E*(1-f-p/L)/(1+f):E*(1-p/L)),
+    be:side>0?E*(1+f)/(1-f):E*(1-f)/(1+f),liq:liqP(qty,E,WB,side,mmr)};
+}
+/* a position that can be added to (spot or futures) */
+function Pos(m){
+  const f=m.f,s=m.side,fut=m.fut,L=m.L||1;let cost=0,Q=0,N=0,fees=0;
+  return{add(P,u){cost+=u;if(fut){const n=u*L;Q+=n/P;N+=n;fees+=n*f}else Q+=u*(1-f)/P},
+    get cost(){return cost},avg(){return fut?N/Q:cost/Q},
+    exit(p,net){if(!fut)return net?cost*(1+p)/(Q*(1-f)):(cost/Q)*(1+p);const Ea=N/Q;
+      return s>0?(net?(p*cost+fees+Q*Ea)/(Q*(1-f)):Ea*(1+p/L)):(net?(Q*Ea-p*cost-fees)/(Q*(1+f)):Ea*(1-p/L))},
+    pnl(X){if(!fut)return Q*X*(1-f)-cost;return s*Q*(X-N/Q)-fees-Q*X*f},
+    liq(bal){return fut?liqP(Q,N/Q,m.cross?Math.max(bal,cost):cost,s,m.mmr):null}};
+}
+function planLevels(m){
+  const out=[];let add=S.dAmt;
+  for(let d=S.dStep;d<=S.dMax+1e-9;d+=S.dStep){out.push({d,frac:-m.side*d/100,add});add*=S.dMul}
+  return out;
+}
+function dca(m){
+  if(!m)return[];
+  const p=S.dTgt/100,net=S.mode==="net",bal=S.bal,pos=Pos(m),rows=[];
+  pos.add(m.E,m.M);let dead=false,broke=bal<m.M;
+  const row=(lvl,P,add,st,bounce)=>({lvl,P,add,cost:pos.cost,avg:pos.avg(),X:pos.exit(p,net),profit:pos.pnl(pos.exit(p,net)),left:bal-pos.cost,liq:pos.liq(bal),st,bounce});
+  rows.push(row("Entry",m.E,m.M,broke?"broke":"ok",null));
+  for(const L of planLevels(m)){
+    const P=m.E*(1+L.frac),lq=pos.liq(bal);
+    if(!dead&&lq!=null&&(m.side>0?P<=lq:P>=lq))dead=true;
+    const can=!dead&&!broke&&pos.cost+L.add<=bal+1e-9;
+    if(can)pos.add(P,L.add);else if(!dead)broke=true;
+    const r=row((m.side>0?"−":"+")+L.d+"%",P,can?L.add:0,dead?"dead":can?"ok":"broke",null);r.bounce=(r.X/P-1)*100;rows.push(r);
+  }
+  return rows;
+}
+function hist(){return S.src==="4h"?[S.h4,4]:[S.h1,1]}
+/* odds: enter at every candle close, look ahead for the chosen time */
+function odds(move,side,stopMove){
+  const [H,st]=hist(),hzc=Math.max(1,Math.round(S.hz/st)),key=[S.coin,S.src,move.toFixed(6),side,stopMove?.toFixed(6),S.hz].join("|");
+  if(S.cache[key])return S.cache[key];
+  if(H.length<hzc+30)return null;
+  let n=0,hits=0;const times=[],dips=[];
+  for(let i=0;i+hzc<H.length;i++){
+    const b=H[i].c,tgt=b*(1+side*move/100),stop=stopMove!=null?b*(1-side*stopMove/100):null;n++;let worst=b;
+    for(let j=i+1;j<=i+hzc;j++){const c=H[j];worst=side>0?Math.min(worst,c.l):Math.max(worst,c.h);
+      if(stop!=null&&(side>0?c.l<=stop:c.h>=stop))break;
+      if(side>0?c.h>=tgt:c.l<=tgt){hits++;times.push((j-i)*st);dips.push(Math.abs(worst/b-1)*100);break}}
+  }
+  return S.cache[key]={rate:hits/n*100,time:med(times),dip:med(dips)};
+}
+function market(){
+  const H=S.h1;if(H.length<240)return null;
+  const days=[];for(let i=H.length-24;i>=0&&days.length<30;i-=24){const d=H.slice(i,i+24);days.push((Math.max(...d.map(x=>x.h))/Math.min(...d.map(x=>x.l))-1)*100)}
+  const k=2/201;let ema=H[0].c;for(const c of H)ema=c.c*k+ema*(1-k);
+  const last=H.at(-1).c,d7=H.length>168?(last/H[H.length-169].c-1)*100:null;
+  return{swing:days.reduce((a,b)=>a+b,0)/days.length,above:last>ema,gap:(last/ema-1)*100,d7};
+}
+/* replay the DCA plan from every point in history */
+function backtest(m){
+  const [H,st]=hist(),W=Math.round(S.dWait*24/st),n=H.length,p=S.dTgt/100,net=S.mode==="net",bal=S.bal;
+  if(n-W<30)return{err:`Not enough history for a ${S.dWait}-day wait with ${S.src} data. Pick a shorter wait, or switch "Odds from" to the 6-month data.`};
+  const levels=planLevels(m),every=Math.max(1,Math.floor((n-W)/400));
+  let trials=0,wins=0,stuck=0,liqd=0,outBal=0,addsSum=0,worst=0;const times=[],winP=[],stuckP=[];
+  for(let i=0;i+W<n;i+=every){
+    const E=H[i].c,pos=Pos(m);pos.add(E,m.M);trials++;
+    let k=0,X=pos.exit(p,net),done=false,ran=false,minEq=0;
+    const lp=L=>E*(1+L.frac);
+    for(let j=i+1;j<=i+W;j++){const c=H[j],adverse=m.side>0?c.l:c.h;
+      while(k<levels.length&&(m.side>0?adverse<=lp(levels[k]):adverse>=lp(levels[k]))){
+        const lq=pos.liq(bal);if(lq!=null&&(m.side>0?lp(levels[k])<=lq:lp(levels[k])>=lq))break;
+        if(pos.cost+levels[k].add>bal+1e-9){ran=true;break}
+        pos.add(lp(levels[k]),levels[k].add);k++;X=pos.exit(p,net)}
+      const lq=pos.liq(bal);
+      if(lq!=null&&(m.side>0?c.l<=lq:c.h>=lq)){liqd++;done=true;minEq=Math.min(minEq,-(m.cross?Math.max(bal,pos.cost):pos.cost));break}
+      minEq=Math.min(minEq,pos.pnl(adverse));
+      if(m.side>0?c.h>=X:c.l<=X){wins++;times.push((j-i)*st);winP.push(pos.pnl(X));done=true;break}
+    }
+    if(!done){stuck++;stuckP.push(pos.pnl(H[i+W].c))}
+    if(ran)outBal++;addsSum+=k;worst=Math.min(worst,minEq);
+  }
+  return{trials,wins:wins/trials*100,stuck:stuck/trials*100,liqd:liqd/trials*100,outBal:outBal/trials*100,adds:addsSum/trials,time:med(times),
+    winAvg:winP.length?winP.reduce((a,b)=>a+b,0)/winP.length:null,stuckMed:med(stuckP),worst,from:H[0].t,to:H.at(-1).t};
+}
+
+/* ---------- alerts ---------- */
+let actx=null;
+const unlock=()=>{try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==="suspended")actx.resume()}catch(e){}};
+document.addEventListener("pointerdown",unlock,{once:false});
+function beep(){if(!actx)return;const t=actx.currentTime;[0,0.25,0.5].forEach((d,i)=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=i===2?988:784;
+  g.gain.setValueAtTime(0.0001,t+d);g.gain.exponentialRampToValueAtTime(0.3,t+d+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+d+0.2);o.connect(g).connect(actx.destination);o.start(t+d);o.stop(t+d+0.22)})}
+function addAlert(coin,price,note,dir){
+  if(!(price>0))return;const now=S.prices[coin];
+  alerts.push({id:uid(),coin,price:+(+price).toPrecision(8),dir:dir||(now!=null&&price<now?"below":"above"),note:note||"",fired:null});saveA();render();
+}
+function toggleAlert(coin,price,note,dir){const a=alerts.find(x=>x.coin===coin&&!x.fired&&Math.abs(x.price/price-1)<1e-6);
+  if(a){alerts=alerts.filter(x=>x!==a);saveA();render()}else addAlert(coin,price,note,dir)}
+function checkAlerts(){
+  const hit=[];
+  for(const a of alerts){if(a.fired)continue;const p=S.prices[a.coin];if(p==null)continue;
+    if(a.dir==="above"?p>=a.price:p<=a.price){a.fired=Date.now();hit.push(a)}}
+  if(!hit.length)return;saveA();beep();
+  const msg=hit.map(a=>`${a.coin} is ${a.dir} ${fmt(a.price)} (now ${fmt(S.prices[a.coin])})${a.note?" · "+a.note:""}`);
+  $("firedBox").innerHTML="<b>Alert:</b> "+msg.map(esc).join("<br>")+' <button class="sm ghost" id="fbClose" style="margin-left:8px">Dismiss</button>';$("firedBox").classList.add("show");
+  try{if(Notification.permission==="granted")msg.forEach(t=>new Notification("Profit Projector",{body:t}))}catch(e){}
+  document.title="🔔 "+document.title.replace(/^🔔 /,"");
+}
+const bellBtn=(price,note,good)=>{const dir=(good?1:-1)*(S.tab==="futures"?S.dir:1)>0?"above":"below";const on=alerts.some(x=>x.coin===S.coin&&!x.fired&&Math.abs(x.price/price-1)<1e-6);
+  return `<button class="bell${on?" on":""}" data-bell="${price}" data-dir="${dir}" data-note="${esc(note)}" aria-label="${on?"Remove":"Set"} alert at ${fmt(price)}" title="${on?"Remove alert":"Alert me at this price"}">${BELL}</button>`};
+
+/* ---------- render ---------- */
+function render(){
+  const m=model(),mk=market(),live=S.live,fut=FUT(),stats=[];
+  if(live)stats.push(["Live price",fmt(live),mk&&mk.d7!=null?`7 days: <span class="${mk.d7>=0?"good":"bad"}">${pct(mk.d7,1)}</span>`:""]);
+  if(mk){stats.push(["Average daily swing",mk.swing.toFixed(1)+"%","high to low, last 30 days"]);
+    stats.push(["Trend",`<span class="${mk.above?"good":"bad"}">${mk.above?"Up":"Down"}</span>`,`price is ${pct(mk.gap,1)} ${mk.above?"above":"below"} its 200-hour average`])}
+  if(m){
+    if(fut){stats.push(["Position size",usd(m.notional),`${+m.qty.toPrecision(5)} ${S.coin} at ${S.lev}×`]);
+      stats.push(["Liquidation",m.liq?`<span class="bad">${fmt(m.liq)}</span>`:`<span class="good">None</span>`,m.liq?`${pct((m.liq/m.E-1)*100,1)} from entry`+(live?`, ${pct((m.liq/live-1)*100,1)} from now`:"")+(m.cross?` · cross`:" · isolated"):"your balance covers any move"]);
+      if(S.fund){const day=m.notional*S.fund.rate*3*m.side,mins=Math.max(0,Math.round((S.fund.next-Date.now())/60000));
+        stats.push(["Funding",`<span class="${day>0?"bad":"good"}">${day>0?"−":"+"}${usd(Math.abs(day)).replace("−","")}/day</span>`,`rate ${(S.fund.rate*100).toFixed(4)}% per 8h · next in ${Math.floor(mins/60)}h ${mins%60}m · ${day>0?"you pay":"you receive"}`])}
+    }else stats.push(["You'd hold",`${+m.qty.toPrecision(6)} ${S.coin}`,"after the buy fee"]);
+    stats.push(["Break-even",fmt(m.be),`fees ≈ ${usd(m.notional*m.f*2)} per round trip`]);
+    if(live){const now=m.pnl(live);stats.push(["If closed now",`<span class="${now>=0?"good":"bad"}">${usd(now)}</span>`,pct(now/m.M*100,1)+" of "+(fut?"margin":"budget")])}
+  }
+  $("stats").innerHTML=stats.map(([k,v,s])=>`<div class="stat"><span>${k}</span><b>${v}</b><small>${s||""}</small></div>`).join("");
+  if(fut&&m){const away=m.liq?Math.abs(m.liq/m.E-1)*100:null;
+    $("futwarn").innerHTML=(m.cross?`Cross margin: your whole ${usd(m.WB)} futures balance backs this trade. Liquidation is further away${away?` (${away.toFixed(1)}% against you)`:""}, but if it is hit you can lose the whole balance, not just ${usd(m.M)}.`
+      :`Isolated margin: a ${away?away.toFixed(1):"–"}% move against you liquidates the position and the ${usd(m.M)} margin is lost; the rest of your balance is safe.`)
+      +` Fees are charged on the full ${usd(m.notional)} position.`+(S.fund?"":" Funding payments every 8 hours are not included.")}
+
+  const rows=m?STEPS.map(p=>{const X=m.target(p/100),move=(X/m.E-1)*100,o=odds(Math.abs(move),m.side,fut&&m.liq?Math.abs(m.liq/m.E-1)*100:null);
+    return{p,X,move,profit:m.pnl(X),from:live?(X/live-1)*100:null,hit:live!=null&&(m.side>0?live>=X:live<=X),o}}):[];
+  const bar=v=>v==null?"–":`${v.toFixed(0)}%<span class="bar"><i style="width:${Math.min(100,v).toFixed(0)}%"></i></span>`;
+  $("tbl").tBodies[0].innerHTML=rows.length?rows.map(r=>`<tr class="${r.hit?"hit":""}"><td>${r.p.toFixed(2)}%</td><td>${fmt(r.X)}</td><td>${pct(r.move)}</td><td class="p">${usd(r.profit)}</td><td>${pct(r.from)}</td><td>${r.o?bar(r.o.rate):"–"}</td><td>${r.o?dur(r.o.time):"–"}</td><td>${r.o&&r.o.dip!=null?pct(-r.o.dip,1):"–"}</td><td>${bellBtn(r.X,`+${r.p}% target`,true)}</td></tr>`).join("")
+    :`<tr><td colspan="9" style="color:var(--mute)">Enter an entry price and budget.</td></tr>`;
+
+  let down=[];
+  if(m){down=!fut?[2,5,10,20].map(d=>({s:`Price −${d}%`,X:m.E*(1-d/100)}))
+      :[25,50,75].map(d=>({s:`Lose ${d}% of margin`,X:m.E*(1-m.side*d/100/m.L)})).concat(m.liq?[{s:"Liquidation",X:m.liq,liq:true}]:[]);
+    down=down.map(r=>({...r,move:(r.X/m.E-1)*100,loss:r.liq?-(m.cross?m.WB:m.M):m.pnl(r.X),from:live?(r.X/live-1)*100:null,o:odds(Math.abs(r.X/m.E-1)*100,-m.side,null)}))}
+  $("down").tBodies[0].innerHTML=down.map(r=>`<tr class="${r.liq?"liq":""}"><td>${r.s}</td><td>${fmt(r.X)}</td><td>${pct(r.move)}</td><td class="l">${usd(r.loss)}</td><td>${pct(r.from)}</td><td>${r.o?r.o.rate.toFixed(0)+"%":"–"}</td><td>${bellBtn(r.X,r.s,false)}</td></tr>`).join("");
+  const fee=fut?S.feeFut:S.feeSpot,srcTxt=S.src==="4h"?"~6 months of 4-hour candles":"~41 days of hourly candles";
+  $("note").textContent=m?[S.mode==="net"?`"Price" already covers the ${fee}% fee on entry and exit, so "You make" is what lands in your account.`:`"Price" is the raw move; "You make" still subtracts the ${fee}% fee on each side.`,
+    `"Hit rate" is how often, over the last ${srcTxt}, the price reached that level within the chosen time after entering at any point`+(fut&&m.liq?" without hitting liquidation first.":"."),
+    `"Typical dip" is the middle value of how far it went against you first. "Happened" is how often that drop occurred within the same time.`,
+    fut?"Liquidation is an estimate; Binance shows the exact price on the order screen.":""].filter(Boolean).join(" "):"";
+
+  const D=dca(m);
+  $("dcaTitle").textContent=fut&&S.dir<0?"Dollar-cost averaging: add more on the way up":"Dollar-cost averaging: buy more on the way down";
+  $("dcaSub").textContent=fut?`Each add uses that much margin at ${S.lev}×. Liquidation moves with every add${S.mm==="cross"?" and is set by your wallet balance":""}.`:"Each add buys more at a lower price, pulling your average entry down so the exit comes sooner.";
+  for(const c of document.querySelectorAll(".futc"))c.style.display=fut?"":"none";
+  const stTag={ok:"",broke:`<span class="tag">Not enough balance</span>`,dead:`<span class="tag bad">Liquidated before this</span>`};
+  $("dca").tBodies[0].innerHTML=D.map(r=>`<tr class="${r.st==="ok"?"":"no"}"><td>${r.lvl}</td><td>${fmt(r.P)}</td><td>${r.add?usd(r.add):"–"}</td><td>${usd(r.cost)}</td><td>${fmt(r.avg)}</td><td>${r.st==="dead"?"–":fmt(r.X)}</td><td>${r.bounce==null||r.st==="dead"?"–":pct(r.bounce,1)}</td><td class="p">${r.st==="dead"?"–":usd(r.profit)}</td><td>${usd(r.left)}</td>${fut?`<td class="l">${r.liq?fmt(r.liq):"None"}</td>`:""}<td>${stTag[r.st]||""}</td><td>${r.lvl==="Entry"?"":bellBtn(r.P,"DCA "+r.lvl,false)}</td></tr>`).join("");
+  const okRows=D.filter(r=>r.st==="ok"),lastOk=okRows.at(-1),stop=D.find(r=>r.st!=="ok");
+  $("dcaNote").textContent=m?[lastOk&&lastOk!==D[0]?`Your ${usd(S.bal)} balance covers adds to ${lastOk.lvl}, with ${usd(lastOk.cost)} in the trade.`:`Your balance doesn't cover any adds at this size.`,
+    stop?(stop.st==="dead"?`The position would be liquidated before ${stop.lvl}.`:`From ${stop.lvl} on there isn't enough balance for the next add.`):"",
+    `"Bounce needed" is how far the price must recover from that level to reach your +${S.dTgt}% exit on everything you put in.`,
+    "Averaging down only pays off if the price comes back; a coin that keeps falling uses up the whole balance."].filter(Boolean).join(" "):"";
+
+  renderAlerts();renderJournal();
+  for(const b of $("tabs").querySelectorAll("button"))b.classList.toggle("on",b.dataset.iv===S.iv);
+  draw(m,rows,S.dShow?okRows.slice(1):[]);
+}
+function renderAlerts(){
+  $("aCoin").textContent=S.coin;
+  const list=[...alerts].sort((a,b)=>(!!a.fired-!!b.fired)||a.coin.localeCompare(b.coin)||a.price-b.price);
+  $("aTbl").tBodies[0].innerHTML=list.length?list.map(a=>{const now=S.prices[a.coin];
+    return `<tr class="${a.fired?"no":""}"><td>${esc(a.coin)}</td><td>${a.dir==="above"?"at or above":"at or below"}</td><td>${fmt(a.price)}</td><td>${now!=null?fmt(now)+` <small style="color:var(--mute)">(${pct((a.price/now-1)*100,1)} away)</small>`:"–"}</td><td style="white-space:normal">${esc(a.note)}</td><td>${a.fired?`<span class="tag">Fired ${when(a.fired)}</span>`:`<span class="tag">Watching</span>`}</td><td><button class="sm ghost" data-del="${a.id}">Remove</button></td></tr>`}).join("")
+    :`<tr><td colspan="7" class="empty">No alerts yet. Use a bell in the tables above, or add a price here.</td></tr>`;
+  const live=alerts.filter(a=>!a.fired);
+  $("tgOut").value=JSON.stringify({alerts:live.map(a=>({coin:a.coin,[a.dir]:a.price,note:a.note}))},null,2);
+}
+function jCalc(j){
+  const f=j.fee/100,s=j.kind==="short"?-1:1,fut=j.kind!=="spot",L=j.lev||1;let cost=0,Q=0,N=0;
+  for(const b of j.buys){cost+=b.usd;if(fut){Q+=b.usd*L/b.p;N+=b.usd*L}else Q+=b.usd*(1-f)/b.p}
+  const avg=fut?N/Q:cost/Q,X=j.exit??S.prices[j.coin];
+  const pnl=X==null?null:fut?s*Q*(X-N/Q)-N*f-Q*X*f:Q*X*(1-f)-cost;
+  return{cost,avg,pnl,pct:pnl==null?null:pnl/cost*100,X};
+}
+let editing=null;
+function renderJournal(){
+  const closed=journal.filter(j=>j.exit!=null).map(jCalc),open=journal.filter(j=>j.exit==null).map(jCalc);
+  const tot=closed.reduce((a,c)=>a+c.pnl,0),wins=closed.filter(c=>c.pnl>0).length,unr=open.reduce((a,c)=>a+(c.pnl??0),0);
+  $("jSum").innerHTML=[["Closed trades",closed.length,closed.length?`${(wins/closed.length*100).toFixed(0)}% in profit`:""],
+    ["Realised result",`<span class="${tot>=0?"good":"bad"}">${usd(tot)}</span>`,"after fees, closed trades"],
+    ["Open trades",open.length,open.length?`unrealised ${usd(unr)} at live prices`:""]].map(([k,v,s])=>`<div class="stat"><span>${k}</span><b>${v}</b><small>${s}</small></div>`).join("");
+  const kindTxt=j=>j.kind==="spot"?"Spot":`${j.kind==="long"?"Long":"Short"} ${j.lev}×`;
+  $("jTbl").tBodies[0].innerHTML=journal.length?[...journal].reverse().map(j=>{const c=jCalc(j),open=j.exit==null;
+    let h=`<tr><td>${when(j.t)}</td><td>${esc(j.coin)}</td><td>${kindTxt(j)}</td><td>${j.buys.length}</td><td>${usd(c.cost)}</td><td>${fmt(c.avg)}</td><td>${open?`<span class="tag">Open</span>`:fmt(j.exit)}</td><td class="${c.pnl>=0?"p":"l"}">${usd(c.pnl)}${open&&c.pnl!=null?" <small style=\"color:var(--mute)\">live</small>":""}</td><td>${pct(c.pct,1)}</td><td><button class="sm ghost" data-jedit="${j.id}">${editing===j.id?"Done":"Edit"}</button></td></tr>`;
+    if(editing===j.id)h+=`<tr class="edit"><td colspan="10"><div class="row" style="align-items:center">
+      ${open?`<b style="font-size:14px">Add buy</b><input id="jbP" type="number" step="any" inputmode="decimal" placeholder="Price" value="${S.prices[j.coin]?+S.prices[j.coin].toPrecision(6):""}"><input id="jbU" type="number" step="any" inputmode="decimal" placeholder="USDT" value="${S.dAmt}"><button class="sm" data-jadd="${j.id}">Add</button>
+      <b style="font-size:14px;margin-left:12px">Close at</b><input id="jcP" type="number" step="any" inputmode="decimal" value="${S.prices[j.coin]?+S.prices[j.coin].toPrecision(6):""}"><button class="sm" data-jclose="${j.id}">Close trade</button>`
+      :`<button class="sm ghost" data-jreopen="${j.id}">Reopen</button>`}
+      <button class="sm ghost" data-jdel="${j.id}" style="margin-left:auto">Delete</button></div>
+      <div class="note" style="margin-top:6px">Buys: ${j.buys.map(b=>`${usd(b.usd)} at ${fmt(b.p)} (${when(b.t)})`).join(" · ")}</div></td></tr>`;
+    return h}).join(""):`<tr><td colspan="10" class="empty">No trades logged yet.</td></tr>`;
+}
+function renderBacktest(){
+  const m=model();if(!m){$("btOut").textContent="Enter an entry price and budget first.";return}
+  const [H]=hist();if(H.length<100){$("btOut").textContent="Price history hasn't loaded, so the test can't run here.";return}
+  const r=backtest(m);if(r.err){$("btOut").textContent=r.err;return}
+  const d=t=>new Date(t).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"});
+  const card=(k,v,s,cls="")=>`<div class="stat"><span>${k}</span><b class="${cls}">${v}</b><small>${s}</small></div>`;
+  $("btOut").className="";
+  $("btOut").innerHTML=`<div class="res">${[
+    card("Reached the exit",r.wins.toFixed(0)+"%",`of ${r.trials} test runs · typical wait ${dur(r.time)}`,"good"),
+    card("Still waiting at the end",r.stuck.toFixed(0)+"%",r.stuckMed!=null?`typically ${usd(r.stuckMed)} down after ${S.dWait} days`:`after ${S.dWait} days`,r.stuck>20?"bad":""),
+    ...(m.fut?[card("Liquidated",r.liqd.toFixed(0)+"%","lost the margin"+(m.cross?" / balance":""),r.liqd>0?"bad":"")]:[]),
+    card("Needed more balance",r.outBal.toFixed(0)+"%","hit a level the balance couldn't fund",r.outBal>10?"bad":""),
+    card("Adds used",r.adds.toFixed(1),"on average per run"),
+    card("Profit when it worked",usd(r.winAvg),"average per winning run","good"),
+    card("Worst point",usd(r.worst),"deepest unrealised loss in any run","bad")].join("")}</div>
+    <p class="note">History ${d(r.from)} to ${d(r.to)} (${S.src} candles). Each run starts at a different point and follows this exact plan: ${usd(S.budget)} entry, ${usd(S.dAmt)} adds every ${S.dStep}%${S.dMul>1?` growing ${S.dMul}×`:""}, exit at +${S.dTgt}%, ${usd(S.bal)} balance. Past prices only; the future can be worse.</p>`;
+}
+
+/* ---------- chart ---------- */
+const cv=$("cv"),fig=$("fig"),probe=document.createElement("i");probe.style.display="none";document.body.appendChild(probe);
+function css(v){probe.style.color=`var(${v})`;return getComputedStyle(probe).color||"#888"}
+let last=[null,[],[]];
+function draw(m=last[0],rows=last[1],dl=last[2]){
+  last=[m,rows,dl];
+  const W=fig.clientWidth,H=fig.clientHeight,dpr=window.devicePixelRatio||1;
+  cv.width=W*dpr;cv.height=H*dpr;const g=cv.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
+  const mute=css("--mute"),line=css("--line"),blue=css("--blue"),up=css("--up"),dn=css("--down"),amber=css("--amber");
+  const C=S.candles,padR=W<520?62:78,padT=16,padB=28,cw=W-padR-8;
+  let lo=Infinity,hi=-Infinity;const inc=p=>{if(p>0&&isFinite(p)){lo=Math.min(lo,p);hi=Math.max(hi,p)}};
+  let zoom=S.zoom;
+  if(zoom==="auto"){zoom="price";if(m&&rows.length&&C.length){const cs=Math.max(...C.map(c=>c.h))-Math.min(...C.map(c=>c.l)),ts=Math.abs(rows.at(-1).X-m.E);if(ts<cs*0.25)zoom="close"}}
+  if(zoom!=="close"||!m)for(const c of C){inc(c.l);inc(c.h)}
+  if(m){inc(m.E);inc(m.be);rows.forEach(r=>inc(r.X));if(zoom==="close"&&S.live)inc(S.live);if(zoom==="all"||!C.length){if(m.liq)inc(m.liq);dl.forEach(r=>inc(r.P))}}
+  g.font="12px Inter,sans-serif";g.textBaseline="middle";
+  if(!isFinite(lo)){g.fillStyle=mute;g.fillText("Enter an entry price to see the ladder.",16,30);fig._inv=null;return}
+  const span=(hi-lo)||hi*0.02;lo-=span*0.05;hi+=span*0.05;
+  const y=p=>padT+(hi-p)/(hi-lo)*(H-padT-padB);
+  fig._inv=py=>hi-(py-padT)/(H-padT-padB)*(hi-lo);
+  for(let i=0;i<=4;i++){const p=lo+(hi-lo)*i/4,yy=y(p);g.strokeStyle=line;g.beginPath();g.moveTo(0,yy);g.lineTo(cw,yy);g.stroke();g.fillStyle=mute;g.textAlign="left";g.fillText(fmt(p),cw+6,yy)}
+  if(C.length){const n=C.length,step=cw/n,bw=Math.max(1,step*0.65);
+    g.save();g.beginPath();g.rect(0,padT-4,cw,H-padT-padB+4);g.clip();
+    C.forEach((c,i)=>{const x=i*step+step/2,col=c.c>=c.o?up:dn;g.strokeStyle=col;g.fillStyle=col;
+      g.beginPath();g.moveTo(x,y(c.h));g.lineTo(x,y(c.l));g.stroke();g.fillRect(x-bw/2,y(Math.max(c.o,c.c)),bw,Math.max(1,Math.abs(y(c.o)-y(c.c))))});g.restore();
+    const nt=W<520?3:6,MO=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+    const hm=d=>String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
+    let prev=null;g.textBaseline="alphabetic";
+    for(let k=0;k<nt;k++){const i=Math.round((k+0.5)*(n-1)/nt),x=i*step+step/2,d=new Date(C[i].t),day=d.getDate()+" "+MO[d.getMonth()];
+      const txt=S.iv==="1d"?day:(day!==prev?day+" ":"")+hm(d);prev=day;
+      g.strokeStyle=line;g.beginPath();g.moveTo(x,padT);g.lineTo(x,H-padB);g.stroke();g.fillStyle=mute;g.textAlign="center";g.fillText(txt,x,H-8)}
+    g.textBaseline="middle"}
+  if(!m)return;
+  const off=p=>{const yy=y(p);return yy<padT-2||yy>H-padB};
+  const edges={top:[],bot:[]};const offMark=(p,txt,col)=>{edges[y(p)<padT?"top":"bot"].push([txt,col])};
+  let lastY=-99;
+  rows.forEach(r=>{if(off(r.X))return;const yy=y(r.X);
+    g.strokeStyle=up;g.globalAlpha=r.hit?0.9:0.55;g.setLineDash([2,4]);g.beginPath();g.moveTo(0,yy);g.lineTo(cw,yy);g.stroke();g.setLineDash([]);g.globalAlpha=1;
+    if(Math.abs(yy-lastY)>=14){g.fillStyle=up;g.textAlign="left";g.font="600 12px Inter,sans-serif";g.fillText("+"+r.p.toFixed(2)+"%",6,yy+(m.side>0?-8:8));lastY=yy}});
+  let ly=-99;
+  dl.forEach(r=>{if(off(r.P)){offMark(r.P,`DCA ${r.lvl} ${fmt(r.P)}`,amber);return}const yy=y(r.P);
+    g.strokeStyle=amber;g.globalAlpha=0.75;g.setLineDash([5,4]);g.beginPath();g.moveTo(0,yy);g.lineTo(cw,yy);g.stroke();g.setLineDash([]);g.globalAlpha=1;
+    if(Math.abs(yy-ly)>=14){g.fillStyle=amber;g.textAlign="left";g.font="600 12px Inter,sans-serif";g.fillText("DCA "+r.lvl,6,yy+(m.side>0?9:-9));ly=yy}});
+  const tag=(p,col,name,dash)=>{if(off(p)){if(name)offMark(p,`${name} ${fmt(p)} (${pct((p/m.E-1)*100,1)})`,col);return}
+    const yy=y(p);g.strokeStyle=col;g.lineWidth=1.5;if(dash)g.setLineDash([6,4]);g.beginPath();g.moveTo(0,yy);g.lineTo(cw,yy);g.stroke();g.setLineDash([]);g.lineWidth=1;
+    g.fillStyle=col;g.fillRect(cw,yy-10,padR+8,20);g.fillStyle="#fff";g.textAlign="left";g.font="600 12px Inter,sans-serif";g.fillText(fmt(p),cw+5,yy);
+    if(name){g.fillStyle=col;g.textAlign="right";g.fillText(name,cw-6,yy-9)}};
+  tag(m.be,mute,"Break-even",true);
+  if(m.liq)tag(m.liq,dn,"Liquidation");
+  tag(m.E,blue,FUT()?(m.side>0?"Long entry":"Short entry"):"Buy");
+  if(S.live)tag(S.live,"#5b5f6b");
+  g.font="600 12px Inter,sans-serif";g.textAlign="right";
+  const ups=edges.top,dns=edges.bot;
+  if(ups.length){g.fillStyle=ups[0][1];g.fillText("▲ "+ups[0][0]+(ups.length>1?` +${ups.length-1} more`:""),cw-6,padT)}
+  if(dns.length){g.fillStyle=dns.find(e=>e[1]===dn)?.[1]||dns[0][1];const first=dns.find(e=>e[1]===dn)||dns[0];
+    g.fillText("▼ "+first[0]+(dns.length>1?` +${dns.length-1} more`:""),cw-6,H-padB-10)}
+  const hid=rows.filter(r=>off(r.X)).length;if(hid){g.fillStyle=mute;g.textAlign="left";g.font="12px Inter,sans-serif";g.fillText(`${hid} target${hid>1?"s":""} off chart`,6,padT)}
+}
+const ro=new ResizeObserver(()=>draw());ro.observe(fig);
+
+/* ---------- events ---------- */
+fig.addEventListener("click",e=>{if(!fig._inv)return;const r=fig.getBoundingClientRect(),p=fig._inv(e.clientY-r.top);
+  if(p>0){S.buy=+p.toPrecision(6);$("buy").value=S.buy;save();render()}});
+$("seg").addEventListener("click",e=>{const t=e.target.closest("button")?.dataset.tab;if(t){S.tab=t;save();syncInputs();render();if(FUT())loadFunding()}});
+$("coin").addEventListener("change",e=>{S.coin=e.target.value;S.buy=null;S.fund=null;$("buy").value="";save();loadCandles();loadHist();if(FUT())loadFunding()});
+for(const id of ["budget","bal","dAmt","mmr"])$(id).addEventListener("input",e=>{S[id]=+e.target.value||0;save();render()});
+$("buy").addEventListener("input",e=>{S.buy=+e.target.value||null;save();render()});
+$("fee").addEventListener("change",e=>{if(FUT())S.feeFut=+e.target.value;else S.feeSpot=+e.target.value;save();render()});
+for(const id of ["mode","mm","zoom","src"])$(id).addEventListener("change",e=>{S[id]=e.target.value;save();render()});
+for(const id of ["dir","hz","dMul","dStep","dMax","dTgt","dWait"])$(id).addEventListener("change",e=>{S[id]=+e.target.value;save();render()});
+$("lev").addEventListener("input",e=>{S.lev=+e.target.value;$("levv").textContent=S.lev+"×";save();render()});
+$("dShow").addEventListener("change",e=>{S.dShow=e.target.checked;save();render()});
+$("useLive").addEventListener("click",()=>{if(S.live){S.buy=+S.live.toPrecision(6);$("buy").value=S.buy;save();render()}});
+$("tabs").addEventListener("click",e=>{const iv=e.target.dataset?.iv;if(iv){S.iv=iv;save();loadCandles()}});
+$("btRun").addEventListener("click",()=>{$("btOut").textContent="Testing…";setTimeout(renderBacktest,20)});
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+  if(d.bell){toggleAlert(S.coin,+d.bell,d.note,d.dir)}
+  else if(d.del){alerts=alerts.filter(a=>a.id!==d.del);saveA();render()}
+  else if(b.id==="fbClose"){$("firedBox").classList.remove("show");document.title=document.title.replace(/^🔔 /,"")}
+  else if(d.jedit){editing=editing===d.jedit?null:d.jedit;renderJournal()}
+  else if(d.jadd){const j=journal.find(x=>x.id===d.jadd),p=+$("jbP").value,u=+$("jbU").value;if(j&&p>0&&u>0){j.buys.push({p,usd:u,t:Date.now()});saveJ();render()}}
+  else if(d.jclose){const j=journal.find(x=>x.id===d.jclose),p=+$("jcP").value;if(j&&p>0){j.exit=p;j.closedAt=Date.now();editing=null;saveJ();render()}}
+  else if(d.jreopen){const j=journal.find(x=>x.id===d.jreopen);if(j){j.exit=null;j.closedAt=null;saveJ();render()}}
+  else if(d.jdel){if(b.dataset.sure){journal=journal.filter(x=>x.id!==d.jdel);editing=null;saveJ();render()}else{b.dataset.sure="1";b.textContent="Tap again to delete"}}
+});
+$("aAdd").addEventListener("click",()=>{addAlert(S.coin,+$("aPrice").value,$("aNote").value.trim());$("aPrice").value="";$("aNote").value=""});
+$("aPerm").addEventListener("click",async()=>{try{const r=await Notification.requestPermission();$("aPerm").textContent=r==="granted"?"Pop-ups on":"Pop-ups blocked by browser"}catch(e){$("aPerm").textContent="Pop-ups not supported here"}});
+$("aTest").addEventListener("click",()=>{unlock();setTimeout(beep,50)});
+$("tgCopy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("tgOut").value);$("tgMsg").textContent="Copied. Now paste it into alerts.json on GitHub."}catch(e){$("tgOut").select();$("tgMsg").textContent="Select-all and copy the text below."}});
+$("jLog").addEventListener("click",()=>{if(!(S.buy>0&&S.budget>0))return;
+  journal.push({id:uid(),t:Date.now(),coin:S.coin,kind:FUT()?(S.dir>0?"long":"short"):"spot",lev:FUT()?S.lev:1,fee:FUT()?S.feeFut:S.feeSpot,buys:[{p:S.buy,usd:S.budget,t:Date.now()}],exit:null,closedAt:null});
+  saveJ();render();$("journal").scrollIntoView({behavior:"smooth"})});
+$("jCopy").addEventListener("click",async()=>{const t=JSON.stringify(journal);try{await navigator.clipboard.writeText(t);$("jMsg").textContent="Backup copied."}catch(e){$("jShowRestore").click();$("jIn").value=t;$("jMsg").textContent="Copy the text in the box."}});
+$("jShowRestore").addEventListener("click",()=>{$("jRestore").style.display="block"});
+$("jDoRestore").addEventListener("click",()=>{try{const v=JSON.parse($("jIn").value);if(!Array.isArray(v))throw 0;const have=new Set(journal.map(j=>j.id));
+  journal=journal.concat(v.filter(j=>j&&j.id&&!have.has(j.id)&&Array.isArray(j.buys)));saveJ();render();$("jMsg").textContent="Restored."}catch(e){$("jMsg").textContent="That doesn't look like a backup."}});
+new MutationObserver(()=>draw()).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+
+syncInputs();render();loadCandles();loadHist();if(FUT())loadFunding();
+setInterval(loadPrices,5000);setInterval(loadCandles,60000);setInterval(loadHist,15*60000);setInterval(()=>{if(FUT())loadFunding()},60000);
+}
+</script>
+</body>
+</html>

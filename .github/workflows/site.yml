@@ -6,6 +6,7 @@ name: Build & publish site
 on:
   push:
     branches: [main]
+    paths-ignore: ["projector-alerts/**"]
   workflow_dispatch:
 
 permissions:
@@ -48,7 +49,7 @@ jobs:
         run: |
           mkdir -p _site
           rsync -a --exclude '.git' --exclude '.github' --exclude 'tools' --exclude '_site' \
-                --exclude 'portfolio/uploads' --exclude 'README.md' ./ _site/
+                --exclude 'portfolio/uploads' --exclude 'projector-alerts' --exclude 'README.md' ./ _site/
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
