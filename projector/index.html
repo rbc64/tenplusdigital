@@ -89,6 +89,13 @@ section.part{margin-top:34px;border-top:1px solid var(--line);padding-top:22px;s
 .edit .row input{width:130px}
 .steps{padding-left:20px;font-size:15px}.steps li{margin:4px 0}
 code{background:var(--panel);padding:1px 5px;border-radius:4px;font-size:13px;overflow-wrap:anywhere}
+button.i{height:18px;width:18px;padding:0;margin-left:4px;border-radius:50%;background:transparent;border:1px solid currentColor;color:var(--mute);display:inline-grid;place-items:center;vertical-align:-3px;font:italic 600 11px/1 Georgia,serif;cursor:help}
+button.i::before{content:"i"}
+button.i:hover,button.i[aria-expanded=true]{color:var(--blue)}
+.tip{position:fixed;z-index:50;max-width:300px;background:var(--ink);color:var(--bg);padding:10px 12px;border-radius:8px;font-size:13px;line-height:1.45;box-shadow:0 6px 24px rgba(0,0,0,.2);display:none;text-align:left;white-space:normal}
+.tip.show{display:block}.tip b{display:block;margin-bottom:2px}
+.guide{display:none;margin:8px 0;font-size:14px}.guide summary{cursor:pointer;color:var(--blue);padding:8px 0}.guide dt{font-weight:600;margin-top:8px}.guide dd{margin:0;color:var(--mute)}
+@media(max-width:600px){.guide{display:block}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:8.5em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:8em;margin-inline-start:-8.5em;color:var(--mute);white-space:normal}.stack td:empty{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -204,6 +211,7 @@ code{background:var(--panel);padding:1px 5px;border-radius:4px;font-size:13px;ov
     <div class="res" id="jSum"></div>
     <div class="tw"><table id="jTbl" class="stack"><thead><tr><th>Opened</th><th>Coin</th><th>Type</th><th>Buys</th><th>In</th><th>Avg entry</th><th>Exit</th><th>Result</th><th>%</th><th></th></tr></thead><tbody></tbody></table></div>
   </section>
+  <div class="tip" id="tip" role="tooltip"></div>
   <p class="note" style="margin-top:30px">Prices from Binance. Odds, tests and projections use past prices and are not a promise; this is not financial advice.</p>
 </div>
 <script>
@@ -512,6 +520,56 @@ function renderBacktest(){
     card("Worst point",usd(r.worst),"deepest unrealised loss in any run","bad")].join("")}</div>
     <p class="note">History ${d(r.from)} to ${d(r.to)} (${S.src} candles). Each run starts at a different point and follows this exact plan: ${usd(S.budget)} entry, ${usd(S.dAmt)} adds every ${S.dStep}%${S.dMul>1?` growing ${S.dMul}×`:""}, exit at +${S.dTgt}%, ${usd(S.bal)} balance. Past prices only; the future can be worse.</p>`;
 }
+
+/* ---------- info icons on column headings ---------- */
+const TIPS={
+ "tbl:Profit":"The profit step you're aiming for, as a share of what you put in: your budget on Spot, your margin on Futures. With \"After fees\" selected it's what you keep after paying fees.",
+ "tbl:Price":"The price you'd need to sell at (or close the futures position at) to make that profit.",
+ "tbl:Move":"How far the price has to move from your entry price to get there. On Futures, leverage makes this much smaller than the profit step.",
+ "tbl:You make":"The dollars that land in your account if you close at that price, after fees.",
+ "tbl:From now":"How far that price is from the live price. A minus means the price is already past it (the row is ticked green).",
+ "tbl:Hit rate":"How often the price reached this level in the past, if you had entered at any hour and waited up to the time you picked. On Futures, a run that hit liquidation first doesn't count.",
+ "tbl:Typical time":"How long it usually took to get there, for the times it did. This is the middle value, so half were quicker and half slower.",
+ "tbl:Typical dip":"How far the price usually went against you before reaching the target. Useful for knowing how much pain to expect on the way.",
+ "tbl:Alert":"Tap the bell to get an alert when the price reaches this level. Tap again to remove it.",
+ "down:Scenario":"A bad outcome to plan for: a price drop on Spot, or losing part of your margin on Futures.",
+ "down:Price":"The price at which that loss happens.",
+ "down:Move":"How far the price would have to move against you from your entry.",
+ "down:You lose":"What you'd lose if you closed at that price, after fees. At liquidation you lose your margin (or your whole balance on cross margin).",
+ "down:From now":"How far that price is from the live price.",
+ "down:Happened":"How often a drop this big happened within the time you picked, in the same past prices. A high number means this risk is common.",
+ "down:Alert":"Tap the bell to be warned if the price gets here.",
+ "dca:Level":"How far the price has fallen (or risen, for a short) from your first entry when this add happens.",
+ "dca:Price":"The price where this add would be bought.",
+ "dca:Add":"How much you'd put in at this level.",
+ "dca:Total in":"Everything you'd have put into the trade by this level, including the first entry.",
+ "dca:Avg entry":"Your average entry price after this add. Each add lower down pulls it down.",
+ "dca:Exit at":"The price you'd sell at to make your chosen exit profit on everything you've put in.",
+ "dca:Bounce needed":"How far the price must climb back from this level to reach the exit.",
+ "dca:Profit at exit":"What you'd make if the price reaches the exit after this add, after fees.",
+ "dca:Balance left":"What's left in your account after the adds so far.",
+ "dca:Liquidation":"Where the futures position would be liquidated after this add. Adds make the position bigger, which can move liquidation closer.",
+ "dca:Status":"Whether this add can happen: your balance may run out, or a futures position may be liquidated before the price gets here.",
+ "dca:Alert":"Tap the bell to be alerted when the price reaches this add level."};
+const tip=$("tip");let tipBtn=null,tipPinned=false;
+for(const t of ["tbl","down","dca"])for(const th of $(t).tHead.rows[0].cells){const name=th.textContent.trim(),txt=TIPS[t+":"+name];if(!txt)continue;
+  const b=document.createElement("button");b.className="i";b.type="button";b.setAttribute("aria-label","What is "+name+"?");b.setAttribute("aria-expanded","false");
+  b.dataset.tipName=name;b.dataset.tip=txt;th.append(b)}
+for(const t of ["tbl","down","dca"]){const keys=Object.keys(TIPS).filter(k=>k.startsWith(t+":"));
+  const g=document.createElement("details");g.className="guide";
+  g.innerHTML=`<summary>What do these columns mean?</summary><dl>${keys.map(k=>`<dt>${esc(k.split(":")[1])}</dt><dd>${esc(TIPS[k])}</dd>`).join("")}</dl>`;
+  $(t).closest(".tw").after(g)}
+for(const c of document.querySelectorAll("th button.i"))c.addEventListener("mouseenter",()=>showTip(c,false));
+for(const c of document.querySelectorAll("th button.i"))c.addEventListener("mouseleave",()=>{if(!tipPinned)hideTip()});
+function showTip(b,pin){tipBtn?.setAttribute("aria-expanded","false");tipBtn=b;tipPinned=pin;b.setAttribute("aria-expanded","true");
+  tip.innerHTML=`<b>${esc(b.dataset.tipName)}</b>${esc(b.dataset.tip)}`;tip.classList.add("show");
+  const r=b.getBoundingClientRect(),w=Math.min(300,innerWidth-24);tip.style.maxWidth=w+"px";
+  const tw=tip.offsetWidth,th=tip.offsetHeight;let x=Math.min(Math.max(12,r.left+r.width/2-tw/2),innerWidth-tw-12),y=r.bottom+8;
+  if(y+th>innerHeight-8)y=r.top-th-8;tip.style.left=x+"px";tip.style.top=Math.max(8,y)+"px"}
+function hideTip(){tip.classList.remove("show");tipBtn?.setAttribute("aria-expanded","false");tipBtn=null;tipPinned=false}
+document.addEventListener("click",e=>{const b=e.target.closest("button.i");if(b){e.stopPropagation();if(tipBtn===b&&tipPinned)hideTip();else showTip(b,true)}else if(!e.target.closest(".tip"))hideTip()},true);
+document.addEventListener("keydown",e=>{if(e.key==="Escape")hideTip()});
+addEventListener("scroll",()=>{if(tipBtn)hideTip()},{passive:true});
 
 /* ---------- chart ---------- */
 const cv=$("cv"),fig=$("fig"),probe=document.createElement("i");probe.style.display="none";document.body.appendChild(probe);
