@@ -149,9 +149,9 @@ code{background:var(--panel);padding:1px 5px;border-radius:4px;font-size:13px;ov
     <div class="controls">
       <div><label for="dAmt">Amount per add (USDT)</label><input id="dAmt" type="number" inputmode="decimal" min="1" step="1"></div>
       <div><label for="dMul">Each add</label><select id="dMul"><option value="1">Same amount</option><option value="1.5">1.5× the last add</option><option value="2">2× the last add</option></select></div>
-      <div><label for="dStep">Add every</label><select id="dStep"><option value="5">5% move</option><option value="10">10% move</option><option value="15">15% move</option></select></div>
+      <div><label for="dStep">Add every</label><select id="dStep"></select></div>
       <div><label for="dMax">Down to</label><select id="dMax"></select></div>
-      <div><label for="dTgt">Exit at profit</label><select id="dTgt"></select></div>
+      <div><label for="dTgt">Exit at profit (%)</label><input id="dTgt" type="number" inputmode="decimal" min="0.1" max="200" step="any" list="dTgtList"><datalist id="dTgtList"></datalist></div>
       <div><label class="row" style="align-items:center;gap:8px;height:44px;margin:0;color:var(--ink);font-size:15px"><input type="checkbox" id="dShow" style="width:18px;height:18px"> Show on chart</label></div>
     </div>
     <div class="tw"><table id="dca" class="stack"><thead><tr><th>Level</th><th>Price</th><th>Add</th><th>Total in</th><th>Avg entry</th><th>Exit at</th><th>Bounce needed</th><th>Profit at exit</th><th>Balance left</th><th class="futc">Liquidation</th><th>Status</th><th>Alert</th></tr></thead><tbody></tbody></table></div>
@@ -236,8 +236,10 @@ const med=a=>{if(!a.length)return null;const s=[...a].sort((x,y)=>x-y);return s[
 const when=t=>{const d=new Date(t);return d.toLocaleDateString("en-GB",{day:"numeric",month:"short"})+" "+d.toTimeString().slice(0,5)};
 
 $("coin").innerHTML=COINS.map(c=>`<option value="${c}">${c} / USDT</option>`).join("");
-$("dMax").innerHTML=[30,40,50,60,70,80,90].map(v=>`<option value="${v}">${v}%</option>`).join("");
-$("dTgt").innerHTML=STEPS.map(v=>`<option value="${v}">+${v}%</option>`).join("");
+const R5=Array.from({length:20},(_,i)=>(i+1)*5);
+$("dStep").innerHTML=R5.map(v=>`<option value="${v}">${v}% move</option>`).join("");
+$("dMax").innerHTML=R5.map(v=>`<option value="${v}">${v}%</option>`).join("");
+$("dTgtList").innerHTML=[...STEPS,15,20,25,50,75,100,150,200].map(v=>`<option value="${v}">`).join("");
 $("tabs").innerHTML=IVS.map(i=>`<button class="ghost" data-iv="${i}">${i}</button>`).join("")+
   `<select id="zoom" aria-label="Chart zoom"><option value="auto">Zoom: auto</option><option value="close">Zoom: targets</option><option value="price">Zoom: price and targets</option><option value="all">Zoom: all levels</option></select>`;
 
@@ -246,8 +248,8 @@ function syncInputs(){
   for(const b of $("seg").children)b.classList.toggle("on",b.dataset.tab===S.tab);
   $("fee").innerHTML=FEES[S.tab].map(([v,t])=>`<option value="${v}">${t}</option>`).join("");
   $("fee").value=String(FUT()?S.feeFut:S.feeSpot);
-  for(const k of ["coin","budget","mode","mmr","bal","mm","dAmt","zoom","src"])$(k).value=S[k];
-  for(const k of ["dir","hz","dMul","dStep","dMax","dTgt","dWait"])$(k).value=String(S[k]);
+  for(const k of ["coin","budget","mode","mmr","bal","mm","dAmt","zoom","src","dTgt"])$(k).value=S[k];
+  for(const k of ["dir","hz","dMul","dStep","dMax","dWait"])$(k).value=String(S[k]);
   $("lev").value=S.lev;$("levv").textContent=S.lev+"×";$("dShow").checked=S.dShow;$("aCoin").textContent=S.coin;
   $("buy").value=S.buy??"";
 }
@@ -321,7 +323,9 @@ function dca(m){
   const row=(lvl,P,add,st,bounce)=>({lvl,P,add,cost:pos.cost,avg:pos.avg(),X:pos.exit(p,net),profit:pos.pnl(pos.exit(p,net)),left:bal-pos.cost,liq:pos.liq(bal),st,bounce});
   rows.push(row("Entry",m.E,m.M,broke?"broke":"ok",null));
   for(const L of planLevels(m)){
-    const P=m.E*(1+L.frac),lq=pos.liq(bal);
+    const P=m.E*(1+L.frac);
+    if(P<=0){rows.push({lvl:(m.side>0?"−":"+")+L.d+"%",P:0,add:0,cost:pos.cost,avg:pos.avg(),X:null,profit:null,left:bal-pos.cost,liq:pos.liq(bal),st:"zero",bounce:null});continue}
+    const lq=pos.liq(bal);
     if(!dead&&lq!=null&&(m.side>0?P<=lq:P>=lq))dead=true;
     const can=!dead&&!broke&&pos.cost+L.add<=bal+1e-9;
     if(can)pos.add(P,L.add);else if(!dead)broke=true;
@@ -355,7 +359,7 @@ function market(){
 function backtest(m){
   const [H,st]=hist(),W=Math.round(S.dWait*24/st),n=H.length,p=S.dTgt/100,net=S.mode==="net",bal=S.bal;
   if(n-W<30)return{err:`Not enough history for a ${S.dWait}-day wait with ${S.src} data. Pick a shorter wait, or switch "Odds from" to the 6-month data.`};
-  const levels=planLevels(m),every=Math.max(1,Math.floor((n-W)/400));
+  const levels=planLevels(m).filter(L=>1+L.frac>0),every=Math.max(1,Math.floor((n-W)/400));
   let trials=0,wins=0,stuck=0,liqd=0,outBal=0,addsSum=0,worst=0;const times=[],winP=[],stuckP=[];
   for(let i=0;i+W<n;i+=every){
     const E=H[i].c,pos=Pos(m);pos.add(E,m.M);trials++;
@@ -445,9 +449,9 @@ function render(){
   $("dcaTitle").textContent=fut&&S.dir<0?"Dollar-cost averaging: add more on the way up":"Dollar-cost averaging: buy more on the way down";
   $("dcaSub").textContent=fut?`Each add uses that much margin at ${S.lev}×. Liquidation moves with every add${S.mm==="cross"?" and is set by your wallet balance":""}.`:"Each add buys more at a lower price, pulling your average entry down so the exit comes sooner.";
   for(const c of document.querySelectorAll(".futc"))c.style.display=fut?"":"none";
-  const stTag={ok:"",broke:`<span class="tag">Not enough balance</span>`,dead:`<span class="tag bad">Liquidated before this</span>`};
-  $("dca").tBodies[0].innerHTML=D.map(r=>`<tr class="${r.st==="ok"?"":"no"}"><td>${r.lvl}</td><td>${fmt(r.P)}</td><td>${r.add?usd(r.add):"–"}</td><td>${usd(r.cost)}</td><td>${fmt(r.avg)}</td><td>${r.st==="dead"?"–":fmt(r.X)}</td><td>${r.bounce==null||r.st==="dead"?"–":pct(r.bounce,1)}</td><td class="p">${r.st==="dead"?"–":usd(r.profit)}</td><td>${usd(r.left)}</td>${fut?`<td class="l">${r.liq?fmt(r.liq):"None"}</td>`:""}<td>${stTag[r.st]||""}</td><td>${r.lvl==="Entry"?"":bellBtn(r.P,"DCA "+r.lvl,false)}</td></tr>`).join("");
-  const okRows=D.filter(r=>r.st==="ok"),lastOk=okRows.at(-1),stop=D.find(r=>r.st!=="ok");
+  const stTag={zero:`<span class="tag">Price can't reach 0</span>`,ok:"",broke:`<span class="tag">Not enough balance</span>`,dead:`<span class="tag bad">Liquidated before this</span>`};
+  $("dca").tBodies[0].innerHTML=D.map(r=>`<tr class="${r.st==="ok"?"":"no"}"><td>${r.lvl}</td><td>${fmt(r.P)}</td><td>${r.add?usd(r.add):"–"}</td><td>${usd(r.cost)}</td><td>${fmt(r.avg)}</td><td>${r.X==null||r.st==="dead"?"–":fmt(r.X)}</td><td>${r.bounce==null||r.st==="dead"?"–":pct(r.bounce,1)}</td><td class="p">${r.profit==null||r.st==="dead"?"–":usd(r.profit)}</td><td>${usd(r.left)}</td>${fut?`<td class="l">${r.liq?fmt(r.liq):"None"}</td>`:""}<td>${stTag[r.st]||""}</td><td>${r.lvl==="Entry"||r.P<=0?"":bellBtn(r.P,"DCA "+r.lvl,false)}</td></tr>`).join("");
+  const okRows=D.filter(r=>r.st==="ok"),lastOk=okRows.at(-1),stop=D.find(r=>r.st!=="ok"&&r.st!=="zero");
   $("dcaNote").textContent=m?[lastOk&&lastOk!==D[0]?`Your ${usd(S.bal)} balance covers adds to ${lastOk.lvl}, with ${usd(lastOk.cost)} in the trade.`:`Your balance doesn't cover any adds at this size.`,
     stop?(stop.st==="dead"?`The position would be liquidated before ${stop.lvl}.`:`From ${stop.lvl} on there isn't enough balance for the next add.`):"",
     `"Bounce needed" is how far the price must recover from that level to reach your +${S.dTgt}% exit on everything you put in.`,
@@ -575,10 +579,11 @@ fig.addEventListener("click",e=>{if(!fig._inv)return;const r=fig.getBoundingClie
 $("seg").addEventListener("click",e=>{const t=e.target.closest("button")?.dataset.tab;if(t){S.tab=t;save();syncInputs();render();if(FUT())loadFunding()}});
 $("coin").addEventListener("change",e=>{S.coin=e.target.value;S.buy=null;S.fund=null;$("buy").value="";save();loadCandles();loadHist();if(FUT())loadFunding()});
 for(const id of ["budget","bal","dAmt","mmr"])$(id).addEventListener("input",e=>{S[id]=+e.target.value||0;save();render()});
+$("dTgt").addEventListener("input",e=>{const v=+e.target.value;if(v>0){S.dTgt=Math.min(200,v);save();render()}});
 $("buy").addEventListener("input",e=>{S.buy=+e.target.value||null;save();render()});
 $("fee").addEventListener("change",e=>{if(FUT())S.feeFut=+e.target.value;else S.feeSpot=+e.target.value;save();render()});
 for(const id of ["mode","mm","zoom","src"])$(id).addEventListener("change",e=>{S[id]=e.target.value;save();render()});
-for(const id of ["dir","hz","dMul","dStep","dMax","dTgt","dWait"])$(id).addEventListener("change",e=>{S[id]=+e.target.value;save();render()});
+for(const id of ["dir","hz","dMul","dStep","dMax","dWait"])$(id).addEventListener("change",e=>{S[id]=+e.target.value;save();render()});
 $("lev").addEventListener("input",e=>{S.lev=+e.target.value;$("levv").textContent=S.lev+"×";save();render()});
 $("dShow").addEventListener("change",e=>{S.dShow=e.target.checked;save();render()});
 $("useLive").addEventListener("click",()=>{if(S.live){S.buy=+S.live.toPrecision(6);$("buy").value=S.buy;save();render()}});
