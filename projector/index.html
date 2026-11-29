@@ -82,7 +82,23 @@ tr.no td{color:var(--mute)}tr.no td.p,tr.no td.l{color:var(--mute)}
 .opts select{width:auto;min-width:120px;height:36px;font-size:14px;flex:none}
 .tw{overflow-x:auto}
 .tag{font-size:12px;padding:2px 8px;border-radius:20px;background:var(--panel);white-space:nowrap}.tag.bad{background:light-dark(#fdecec,#2c1416)}
-section.part{margin-top:34px;border-top:1px solid var(--line);padding-top:22px;scroll-margin-top:12px}
+section.part{margin-top:22px}
+.view[hidden]{display:none!important}
+.bar-top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line);margin:0 calc(-1*max(3vw,16px)) 16px;padding:8px max(3vw,16px);display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px}
+.vtabs{display:flex;gap:4px;flex-wrap:wrap}
+.vtabs a{font-size:15px;font-weight:500;text-decoration:none;color:var(--mute);padding:8px 12px;border-radius:8px;white-space:nowrap}
+.vtabs a.on{color:var(--ink);background:var(--panel)}
+.sum{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;font-variant-numeric:tabular-nums;margin-left:auto;align-items:center}
+.sum span{white-space:nowrap;color:var(--mute)}.sum b{color:var(--ink);font-weight:600}
+.themeb{width:auto;height:36px;padding:0 10px;font-size:14px}
+.setups{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 4px}
+.setups select{width:auto;min-width:180px;height:36px;font-size:14px}.setups input{width:180px;height:36px;font-size:14px}
+.favs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.favs button{width:auto;height:30px;padding:0 10px;font-size:13px;border-radius:20px}
+.favs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.star{width:44px;flex:none;padding:0;font-size:20px;line-height:1;background:transparent;border:1px solid var(--line);color:var(--mute)}
+.star.on{color:var(--amber)}
+@media(max-width:600px){.sum{margin-left:0;font-size:13px}.bar-top{gap:6px 12px}}
 .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
 @media(max-width:1000px){.cols{grid-template-columns:minmax(0,1fr)}}
 .res{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:12px 0}
@@ -106,13 +122,28 @@ button.i:hover,button.i[aria-expanded=true]{color:var(--blue)}
 <div class="band">
   <div class="top">
     <div><h1>Profit Projector</h1><p class="sub" style="margin:0">Profit steps with their odds, DCA plans, alerts and a trade journal, from live Binance prices.</p></div>
-    <nav class="jump"><a href="#plan">DCA</a><a href="#alerts">Alerts</a><a href="#journal">Journal</a><a href="../">Tenplus Digital</a></nav>
+    <nav class="jump"><a href="../">Tenplus Digital</a><button class="ghost themeb" id="theme" type="button">Theme: auto</button></nav>
+  </div>
+
+  <div class="bar-top" id="barTop">
+    <nav class="vtabs" id="vtabs" aria-label="Sections"><a href="#" data-v="projector">Projector</a><a href="#plan" data-v="plan">DCA</a><a href="#alerts" data-v="alerts">Alerts</a><a href="#journal" data-v="journal">Journal</a></nav>
+    <div class="sum" id="sum"></div>
+  </div>
+
+  <div class="setups">
+    <select id="setupSel" aria-label="Saved setups"></select>
+    <input id="setupName" type="text" placeholder="Name this setup" aria-label="Setup name">
+    <button class="sm" id="setupSave">Save setup</button>
+    <button class="sm ghost" id="setupDel">Delete</button>
+    <span class="note" id="setupMsg" style="margin:0"></span>
   </div>
 
   <div class="seg" id="seg"><button data-tab="spot">Spot</button><button data-tab="futures">Futures</button></div>
 
   <div class="controls">
-    <div><label for="coin">Coin</label><select id="coin"></select></div>
+    <div style="grid-column:span 2"><label for="coin">Coin (type to search any USDT pair)</label>
+      <div class="row" style="flex-wrap:nowrap"><input id="coin" list="coinList" autocomplete="off" spellcheck="false" style="text-transform:uppercase"><button class="star" id="star" type="button" aria-label="Add to favourites" title="Favourite">☆</button></div>
+      <datalist id="coinList"></datalist><div class="favs" id="favs"></div></div>
     <div><label for="budget"><span class="spot">Budget (USDT)</span><span class="fut">Margin (USDT)</span></label><input id="budget" type="number" inputmode="decimal" min="1" step="1"></div>
     <div><label for="buy"><span class="spot">Buy price</span><span class="fut">Entry price</span></label>
       <div class="row" style="flex-wrap:nowrap"><input id="buy" type="number" inputmode="decimal" step="any"><button class="ghost" id="useLive" style="width:auto">Live</button></div></div>
@@ -130,11 +161,11 @@ button.i:hover,button.i[aria-expanded=true]{color:var(--blue)}
   <div class="warn fut" id="futwarn"></div>
   <div class="stats" id="stats"></div>
 
-  <div class="main">
+  <div class="main view" data-view="projector">
     <div>
       <div class="tabs" id="tabs"></div>
       <div class="fig" id="fig" tabindex="0" aria-label="Price chart. Drag or use arrow keys to move through time, scroll or plus and minus to zoom."><canvas id="cv"></canvas></div>
-      <p class="hint">Drag to move back and forward in time, scroll or pinch to zoom. Tap the chart to set the entry price at that level.</p>
+      <p class="hint">Drag to move back and forward in time, scroll or pinch to zoom. Drag the blue entry line or an orange DCA line up and down to move it. Tap the chart to set the entry price there.</p>
     </div>
     <div>
       <div class="opts"><span>Odds from</span>
@@ -152,7 +183,7 @@ button.i:hover,button.i[aria-expanded=true]{color:var(--blue)}
     </div>
   </div>
 
-  <section class="part" id="plan">
+  <section class="part view" id="plan" data-view="plan">
     <h2 id="dcaTitle">Dollar-cost averaging</h2>
     <p class="sub" id="dcaSub"></p>
     <div class="controls">
@@ -173,7 +204,7 @@ button.i:hover,button.i[aria-expanded=true]{color:var(--blue)}
     <div id="btOut" class="empty">Press "Run test" to see how this exact plan would have done.</div>
   </section>
 
-  <section class="part" id="alerts">
+  <section class="part view" id="alerts" data-view="alerts">
     <div>
       <div>
         <h2>Price alerts</h2>
@@ -190,7 +221,7 @@ button.i:hover,button.i[aria-expanded=true]{color:var(--blue)}
     </div>
   </section>
 
-  <section class="part" id="journal">
+  <section class="part view" id="journal" data-view="journal">
     <h2>Trade journal</h2>
     <p class="sub">Log the trades you actually take, add DCA buys, close them, and see your real results. Saved in this browser on this device; use Backup to move it to another.</p>
     <div class="row" style="margin-bottom:12px">
@@ -227,14 +258,22 @@ const saveA=()=>store("pp_alerts",alerts),saveJ=()=>store("pp_journal",journal);
 const FUT=()=>S.tab==="futures";
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
-const fmt=p=>{if(p==null||!isFinite(p))return"–";const a=Math.abs(p);const d=a>=1000?2:a>=10?3:a>=1?4:a>=0.01?5:7;return p.toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d})};
+const fmt=p=>{if(p==null||!isFinite(p))return"–";const a=Math.abs(p);if(a>0&&a<0.01)return p.toLocaleString("en-US",{minimumSignificantDigits:4,maximumSignificantDigits:4});const d=a>=1000?2:a>=10?3:a>=1?4:5;return p.toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d})};
 const usd=v=>v==null||!isFinite(v)?"–":(v<0?"−":"")+"$"+Math.abs(v).toFixed(2);
 const pct=(v,d=2)=>v==null||!isFinite(v)?"–":(v>=0?"+":"−")+Math.abs(v).toFixed(d)+"%";
 const dur=h=>h==null?"–":h<48?Math.round(h)+"h":(h/24).toFixed(1)+"d";
 const med=a=>{if(!a.length)return null;const s=[...a].sort((x,y)=>x-y);return s[Math.floor(s.length/2)]};
 const when=t=>{const d=new Date(t);return d.toLocaleDateString("en-GB",{day:"numeric",month:"short"})+" "+d.toTimeString().slice(0,5)};
 
-$("coin").innerHTML=COINS.map(c=>`<option value="${c}">${c} / USDT</option>`).join("");
+let ALL=new Set(COINS),coinsLoaded=false,favs=load("pp_favs",["BTC","ETH","DOGE"]);
+const fillCoins=()=>{$("coinList").innerHTML=[...favs,...[...ALL].filter(c=>!favs.includes(c)).sort()].map(c=>`<option value="${esc(c)}">${esc(c)} / USDT</option>`).join("")};
+async function loadCoinList(){try{const r=await get("/api/v3/ticker/price");const bad=/(UP|DOWN|BULL|BEAR)$/;
+  ALL=new Set(r.map(x=>x.symbol).filter(x=>x.endsWith("USDT")).map(x=>x.slice(0,-4)).filter(c=>c&&!bad.test(c)));coinsLoaded=ALL.size>0;fillCoins()}catch(e){}}
+function renderFavs(){$("favs").innerHTML=favs.map(c=>`<button class="ghost${c===S.coin?" on":""}" data-fav="${esc(c)}">${esc(c)}</button>`).join("");
+  const on=favs.includes(S.coin);$("star").textContent=on?"★":"☆";$("star").classList.toggle("on",on);$("star").setAttribute("aria-label",on?"Remove from favourites":"Add to favourites")}
+function setCoin(c){c=String(c||"").toUpperCase().replace(/[^A-Z0-9]/g,"").replace(/USDT$/,"");if(!c||(coinsLoaded&&!ALL.has(c))||(!coinsLoaded&&!COINS.includes(c)&&S.online)){$("coin").value=S.coin;status(c?`${c}/USDT isn't a Binance spot pair.`:"");setTimeout(()=>status(""),3000);return}
+  if(c===S.coin){$("coin").value=c;return}S.coin=c;$("coin").value=c;S.buy=null;S.fund=null;$("buy").value="";save();renderFavs();loadCandles();loadHist();if(FUT())loadFunding()}
+fillCoins();
 const R5=Array.from({length:20},(_,i)=>(i+1)*5);
 $("dStep").innerHTML=R5.map(v=>`<option value="${v}">${v}% move</option>`).join("");
 $("dMax").innerHTML=R5.map(v=>`<option value="${v}">${v}%</option>`).join("");
@@ -248,7 +287,7 @@ function syncInputs(){
   for(const b of $("seg").children)b.classList.toggle("on",b.dataset.tab===S.tab);
   $("fee").innerHTML=FEES[S.tab].map(([v,t])=>`<option value="${v}">${t}</option>`).join("");
   $("fee").value=String(FUT()?S.feeFut:S.feeSpot);
-  for(const k of ["coin","budget","mode","mmr","bal","mm","dAmt","zoom","src","dTgt"])$(k).value=S[k];
+  for(const k of ["coin","budget","mode","mmr","bal","mm","dAmt","zoom","src","dTgt"])$(k).value=S[k];renderFavs?.();
   for(const k of ["dir","hz","dMul","dStep","dMax","dWait"])$(k).value=String(S[k]);
   $("lev").value=S.lev;$("levv").textContent=S.lev+"×";$("dShow").checked=S.dShow;$("aCoin").textContent=S.coin;
   $("buy").value=S.buy??"";
@@ -398,6 +437,19 @@ function backtest(m){
     winAvg:winP.length?winP.reduce((a,b)=>a+b,0)/winP.length:null,stuckMed:med(stuckP),worst,from:H[0].t,to:H.at(-1).t};
 }
 
+/* ---------- saved setups ---------- */
+const SKEYS=["tab","coin","iv","budget","buy","feeSpot","feeFut","mode","dir","lev","mmr","hz","src","bal","mm","dAmt","dMul","dStep","dMax","dTgt","dShow","dWait","zoom"];
+let setups=load("pp_setups",[]);
+function renderSetups(sel){$("setupSel").innerHTML=`<option value="">${setups.length?"Load a saved setup…":"No saved setups yet"}</option>`+setups.map((x,i)=>`<option value="${i}">${esc(x.name)} · ${esc(x.s.coin)} ${x.s.tab==="futures"?`${x.s.dir>0?"long":"short"} ${x.s.lev}×`:"spot"}</option>`).join("");
+  if(sel!=null)$("setupSel").value=String(sel)}
+$("setupSave").addEventListener("click",()=>{const name=$("setupName").value.trim()||`${S.coin} ${FUT()?`${S.dir>0?"long":"short"} ${S.lev}×`:"spot"}`;
+  const snap={};for(const k of SKEYS)snap[k]=S[k];const i=setups.findIndex(x=>x.name===name);
+  if(i>=0)setups[i].s=snap;else setups.push({name,s:snap});store("pp_setups",setups);renderSetups(i>=0?i:setups.length-1);$("setupName").value="";$("setupMsg").textContent=`Saved "${name}".`});
+$("setupSel").addEventListener("change",e=>{const x=setups[+e.target.value];if(!e.target.value||!x)return;const coinWas=S.coin,ivWas=S.iv;
+  Object.assign(S,x.s);save();syncInputs();renderFavs();$("setupMsg").textContent=`Loaded "${x.name}".`;
+  if(S.coin!==coinWas){S.fund=null;loadHist()}if(S.coin!==coinWas||S.iv!==ivWas)loadCandles();else render();if(FUT())loadFunding()});
+$("setupDel").addEventListener("click",()=>{const v=$("setupSel").value;if(v==="")return;const x=setups[+v];setups.splice(+v,1);store("pp_setups",setups);renderSetups();$("setupMsg").textContent=`Deleted "${x.name}".`});
+
 /* ---------- alerts ---------- */
 let actx=null;
 const unlock=()=>{try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==="suspended")actx.resume()}catch(e){}};
@@ -473,6 +525,11 @@ function render(){
     `"Bounce needed" is how far the price must recover from that level to reach your +${S.dTgt}% exit on everything you put in.`,
     "Averaging down only pays off if the price comes back; a coin that keeps falling uses up the whole balance."].filter(Boolean).join(" "):"";
 
+  const sum=[[S.coin+(fut?` ${S.dir>0?"long":"short"} ${S.lev}×`:" spot"),live?fmt(live):"–"]];
+  if(m){sum.push(["Entry",fmt(m.E)]);if(live){const now=m.pnl(live);sum.push(["Now",`<span class="${now>=0?"good":"bad"}">${usd(now)} (${pct(now/m.M*100,1)})</span>`])}
+    if(rows[0])sum.push(["Next target",fmt((rows.find(r=>!r.hit)||rows.at(-1)).X)]);if(fut)sum.push(["Liq.",m.liq?`<span class="bad">${fmt(m.liq)}</span>`:"none"])}
+  const armed=alerts.filter(a=>!a.fired).length;if(armed)sum.push(["Alerts",armed]);
+  $("sum").innerHTML=sum.map(([k,v])=>`<span>${k} <b>${v}</b></span>`).join("");
   renderAlerts();renderJournal();
   for(const b of $("tabs").querySelectorAll("button"))b.classList.toggle("on",b.dataset.iv===S.iv);
   draw(m,rows,S.dShow?okRows.slice(1):[]);
@@ -598,6 +655,7 @@ function draw(m=last[0],rows=last[1],dl=last[2]){
   g.font="12px Inter,sans-serif";g.textBaseline="middle";
   if(!isFinite(lo)){g.fillStyle=mute;g.fillText("Enter an entry price to see the ladder.",16,30);fig._inv=null;return}
   const span=(hi-lo)||hi*0.02;lo-=span*0.05;hi+=span*0.05;
+  if(fig._lockY){[lo,hi]=fig._lockY}fig._range=[lo,hi];fig._lines=[];
   const y=p=>padT+(hi-p)/(hi-lo)*(H-padT-padB);
   fig._inv=py=>hi-(py-padT)/(H-padT-padB)*(hi-lo);
   for(let i=0;i<=4;i++){const p=lo+(hi-lo)*i/4,yy=y(p);g.strokeStyle=line;g.beginPath();g.moveTo(0,yy);g.lineTo(cw,yy);g.stroke();g.fillStyle=mute;g.textAlign="left";g.fillText(fmt(p),cw+6,yy)}
@@ -620,7 +678,7 @@ function draw(m=last[0],rows=last[1],dl=last[2]){
     g.strokeStyle=up;g.globalAlpha=r.hit?0.9:0.55;g.setLineDash([2,4]);g.beginPath();g.moveTo(0,yy);g.lineTo(cw,yy);g.stroke();g.setLineDash([]);g.globalAlpha=1;
     if(Math.abs(yy-lastY)>=14){g.fillStyle=up;g.textAlign="left";g.font="600 12px Inter,sans-serif";g.fillText("+"+r.p.toFixed(2)+"%",6,yy+(m.side>0?-8:8));lastY=yy}});
   let ly=-99;
-  dl.forEach(r=>{if(off(r.P)){offMark(r.P,`DCA ${r.lvl} ${fmt(r.P)}`,amber);return}const yy=y(r.P);
+  dl.forEach((r,k)=>{if(off(r.P)){offMark(r.P,`DCA ${r.lvl} ${fmt(r.P)}`,amber);return}const yy=y(r.P);fig._lines.push({t:"dca",k:k+1,y:yy});
     g.strokeStyle=amber;g.globalAlpha=0.75;g.setLineDash([5,4]);g.beginPath();g.moveTo(0,yy);g.lineTo(cw,yy);g.stroke();g.setLineDash([]);g.globalAlpha=1;
     if(Math.abs(yy-ly)>=14){g.fillStyle=amber;g.textAlign="left";g.font="600 12px Inter,sans-serif";g.fillText("DCA "+r.lvl,6,yy+(m.side>0?9:-9));ly=yy}});
   const tag=(p,col,name,dash)=>{if(off(p)){if(name)offMark(p,`${name} ${fmt(p)} (${pct((p/m.E-1)*100,1)})`,col);return}
@@ -629,7 +687,7 @@ function draw(m=last[0],rows=last[1],dl=last[2]){
     if(name){g.fillStyle=col;g.textAlign="right";g.fillText(name,cw-6,yy-9)}};
   tag(m.be,mute,"Break-even",true);
   if(m.liq)tag(m.liq,dn,"Liquidation");
-  tag(m.E,blue,FUT()?(m.side>0?"Long entry":"Short entry"):"Buy");
+  tag(m.E,blue,FUT()?(m.side>0?"Long entry":"Short entry"):"Buy");if(!off(m.E))fig._lines.push({t:"entry",y:y(m.E)});
   if(S.live)tag(S.live,"#5b5f6b");
   g.font="600 12px Inter,sans-serif";g.textAlign="right";
   const ups=edges.top,dns=edges.bot;
@@ -659,19 +717,30 @@ function zoomAt(factor,fx){/* fx: 0..1 across the plot */const V=S.view,n=S.cand
   V.count=nc;V.end=a+(1-fx)*nc;V.follow=V.end>=n-0.5;draw()}
 function panBy(candles){const V=S.view,n=S.candles.length;viewWin();V.end=Math.max(Math.min(V.count,n),Math.min(n,V.end-candles));V.follow=V.end>=n-0.5;draw()}
 const ptrs=new Map();let drag=null;
-fig.addEventListener("pointerdown",e=>{fig.setPointerCapture?.(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+const lineAt=(px,py)=>{const g=fig._geo;if(!g||px>g.cw+80)return null;let best=null;for(const L of fig._lines||[]){const d=Math.abs(L.y-py);if(d<=8&&(!best||d<best.d))best={...L,d}}return best};
+function dragLine(L,py){const p=fig._inv(py);if(!(p>0))return;
+  if(L.t==="entry"){S.buy=+p.toPrecision(6);$("buy").value=S.buy}
+  else{const m=model();if(!m)return;const frac=m.side>0?1-p/m.E:p/m.E-1,st=Math.round(frac*100/L.k/5)*5;const v=Math.max(5,Math.min(100,st));
+    if(v!==S.dStep){S.dStep=v;$("dStep").value=String(v)}}
+  render()}
+fig.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse")e.preventDefault();fig.focus({preventScroll:true});fig.setPointerCapture?.(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  const r0=fig.getBoundingClientRect(),hitL=ptrs.size===1?lineAt(e.clientX-r0.left,e.clientY-r0.top):null;
+  if(hitL){drag={line:hitL,moved:false};fig._lockY=fig._range;return}
   if(ptrs.size===1)drag={x:e.clientX,y:e.clientY,end:(viewWin(),S.view.end),moved:false,pinch:null};
   else if(ptrs.size===2&&drag){const [a,b]=[...ptrs.values()];drag.pinch={d:Math.hypot(a.x-b.x,a.y-b.y),count:Math.min(S.view.count,MAXC)};drag.moved=true}});
 fig.addEventListener("pointermove",e=>{const r=fig.getBoundingClientRect();
-  if(e.pointerType==="mouse"){S.hover={x:e.clientX-r.left,y:e.clientY-r.top}}
+  if(e.pointerType==="mouse"){S.hover={x:e.clientX-r.left,y:e.clientY-r.top};if(!drag)fig.style.cursor=lineAt(S.hover.x,S.hover.y)?"ns-resize":""}
   if(!ptrs.has(e.pointerId)){draw();return}ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  const g=fig._geo;if(!drag||!g){draw();return}
+  const g=fig._geo;
+  if(drag?.line){drag.moved=true;dragLine(drag.line,e.clientY-r.top);return}
+  if(!drag||!g){draw();return}
   if(drag.pinch&&ptrs.size===2){const [a,b]=[...ptrs.values()],d=Math.hypot(a.x-b.x,a.y-b.y);
     if(d>10){const want=drag.pinch.count*drag.pinch.d/d;zoomAt(want/Math.min(S.view.count,MAXC),Math.min(1,Math.max(0,((a.x+b.x)/2-r.left)/g.cw)))}return}
   const dx=e.clientX-drag.x;if(Math.abs(dx)>5||Math.abs(e.clientY-drag.y)>5)drag.moved=true;
   if(drag.moved&&Math.abs(dx)>0){fig.classList.add("drag");S.view.end=drag.end;panBy(dx/(g.cw/g.slots))}else draw()});
 const endPtr=e=>{const was=drag,had=ptrs.has(e.pointerId);ptrs.delete(e.pointerId);fig.classList.remove("drag");
-  if(!had)return;if(ptrs.size===0){drag=null;
+  if(!had)return;if(was?.line){drag=null;fig._lockY=null;save();render();return}
+  if(ptrs.size===0){drag=null;
     if(was&&!was.moved&&e.type==="pointerup"&&fig._inv){const r=fig.getBoundingClientRect(),p=fig._inv(e.clientY-r.top);
       if(p>0){S.buy=+p.toPrecision(6);$("buy").value=S.buy;save();render()}}}};
 fig.addEventListener("pointerup",endPtr);fig.addEventListener("pointercancel",endPtr);
@@ -686,7 +755,11 @@ $("zIn").addEventListener("click",()=>zoomAt(1/1.4,S.view.follow?1:0.5));
 $("zOut").addEventListener("click",()=>zoomAt(1.4,S.view.follow?1:0.5));
 $("zNow").addEventListener("click",()=>{S.view.follow=true;draw()});
 $("seg").addEventListener("click",e=>{const t=e.target.closest("button")?.dataset.tab;if(t){S.tab=t;save();syncInputs();render();if(FUT())loadFunding()}});
-$("coin").addEventListener("change",e=>{S.coin=e.target.value;S.buy=null;S.fund=null;$("buy").value="";save();loadCandles();loadHist();if(FUT())loadFunding()});
+$("coin").addEventListener("change",e=>setCoin(e.target.value));
+$("coin").addEventListener("keydown",e=>{if(e.key==="Enter")setCoin(e.target.value)});
+$("coin").addEventListener("focus",e=>e.target.select());
+$("star").addEventListener("click",()=>{favs=favs.includes(S.coin)?favs.filter(c=>c!==S.coin):[...favs,S.coin];store("pp_favs",favs);fillCoins();renderFavs()});
+$("favs").addEventListener("click",e=>{const c=e.target.closest("button")?.dataset.fav;if(c)setCoin(c)});
 for(const id of ["budget","bal","dAmt","mmr"])$(id).addEventListener("input",e=>{S[id]=+e.target.value||0;save();render()});
 $("dTgt").addEventListener("input",e=>{const v=+e.target.value;if(v>0){S.dTgt=Math.min(200,v);save();render()}});
 $("buy").addEventListener("input",e=>{S.buy=+e.target.value||null;save();render()});
@@ -714,13 +787,25 @@ $("aPerm").addEventListener("click",async()=>{try{const r=await Notification.req
 $("aTest").addEventListener("click",()=>{unlock();setTimeout(beep,50)});
 $("jLog").addEventListener("click",()=>{if(!(S.buy>0&&S.budget>0))return;
   journal.push({id:uid(),t:Date.now(),coin:S.coin,kind:FUT()?(S.dir>0?"long":"short"):"spot",lev:FUT()?S.lev:1,fee:FUT()?S.feeFut:S.feeSpot,buys:[{p:S.buy,usd:S.budget,t:Date.now()}],exit:null,closedAt:null});
-  saveJ();render();$("journal").scrollIntoView({behavior:"smooth"})});
+  saveJ();location.hash="journal";render()});
 $("jCopy").addEventListener("click",async()=>{const t=JSON.stringify(journal);try{await navigator.clipboard.writeText(t);$("jMsg").textContent="Backup copied."}catch(e){$("jShowRestore").click();$("jIn").value=t;$("jMsg").textContent="Copy the text in the box."}});
 $("jShowRestore").addEventListener("click",()=>{$("jRestore").style.display="block"});
 $("jDoRestore").addEventListener("click",()=>{try{const v=JSON.parse($("jIn").value);if(!Array.isArray(v))throw 0;const have=new Set(journal.map(j=>j.id));
   journal=journal.concat(v.filter(j=>j&&j.id&&!have.has(j.id)&&Array.isArray(j.buys)));saveJ();render();$("jMsg").textContent="Restored."}catch(e){$("jMsg").textContent="That doesn't look like a backup."}});
+let theme=load("pp_theme","auto");
+const applyTheme=()=>{if(theme==="auto")delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=theme;$("theme").textContent="Theme: "+theme};
+$("theme").addEventListener("click",()=>{theme={auto:"light",light:"dark",dark:"auto"}[theme];store("pp_theme",theme);applyTheme()});
+if(theme!=="auto")applyTheme();else $("theme").textContent="Theme: auto";
 new MutationObserver(()=>draw()).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
 
+const VIEWS=["projector","plan","alerts","journal"];
+function showView(){const h=location.hash.slice(1),v=VIEWS.includes(h)?h:"projector";
+  for(const el of document.querySelectorAll(".view"))el.hidden=el.dataset.view!==v;
+  for(const a of $("vtabs").children)a.classList.toggle("on",a.dataset.v===v);if(v==="projector")requestAnimationFrame(()=>draw())}
+addEventListener("hashchange",showView);
+$("vtabs").addEventListener("click",e=>{const a=e.target.closest("a");if(!a)return;e.preventDefault();const v=a.dataset.v;
+  if(v==="projector")history.replaceState(null,"",location.pathname+location.search);else location.hash=v;showView();scrollTo({top:0})});
+showView();renderFavs();loadCoinList();renderSetups();
 syncInputs();render();loadCandles();loadHist();if(FUT())loadFunding();
 setInterval(loadPrices,5000);setInterval(refreshCandles,60000);setInterval(loadHist,15*60000);setInterval(()=>{if(FUT())loadFunding()},60000);
 }
