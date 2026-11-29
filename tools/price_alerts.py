@@ -63,7 +63,13 @@ def fmt(p):
 
 def main():
     if os.environ.get("SEND_TEST") == "true":
-        ok = send("Profit Projector: test message. Telegram alerts are working.")
+        try:
+            live, source = prices(["ETH"])
+            extra = f"\nETH is {fmt(live['ETH'])} right now (prices from {source.replace('https://', '')})."
+        except Exception as e:
+            extra = f"\nCouldn't read prices: {e}"
+        print(extra)
+        ok = send("Profit Projector: test message. Telegram alerts are working." + extra)
         print("Test sent" if ok else "Test failed")
         return 0 if ok else 1
     with open(PATH) as f:
