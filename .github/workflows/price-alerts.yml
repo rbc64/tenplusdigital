@@ -1,0 +1,41 @@
+# Profit Projector: checks prices and sends Telegram alerts, even when your devices are off.
+# Alert list: projector-alerts/alerts.json   Secrets: TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID
+name: Price alerts
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"   # GitHub runs this every 5-15 minutes in practice
+  workflow_dispatch:
+    inputs:
+      test:
+        description: "Send a test Telegram message"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: price-alerts
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check prices
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          SEND_TEST: ${{ inputs.test }}
+        run: python tools/price_alerts.py
+      - name: Save fired alerts
+        run: |
+          if [ -n "$(git status --porcelain projector-alerts)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add projector-alerts
+            git commit -m "Price alerts: mark fired"
+            git pull --rebase --quiet && git push
+          fi
