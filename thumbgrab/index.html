@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ThumbGrab · Get any YouTube thumbnail in full quality · Tenplus Digital</title>
+<meta name="description" content="Paste a YouTube link and get its thumbnail in the highest quality available. Videos, Shorts, live streams and youtu.be links. Free, no sign-up.">
+<meta property="og:title" content="ThumbGrab by Tenplus Digital">
+<meta property="og:description" content="Get any YouTube thumbnail in full quality. Free, no sign-up.">
+<meta name="theme-color" content="#F5F5F2">
+<link rel="icon" href="../assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F5F5F2;--card:#fff;--ink:#111318;--ink-2:#3B3F46;--mute:#5C6068;--line:#E2E2DC;--line-2:#D6D6CF;--soft:#E9E9E4;--ph:#2A2D33;--accent:#D8343A;--accent-2:#B92A30;--ok:#147A4B}
+:root[data-theme=dark]{--bg:#111318;--card:#1A1D23;--ink:#F1F1EE;--ink-2:#D3D4D0;--mute:#A2A6AE;--line:#2B2F37;--line-2:#363B44;--soft:#24272E;--ph:#0B0C0F;--accent:#E5484D;--accent-2:#F0656A;--ok:#3DD68C}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--ink-2)}a:hover{color:var(--ink)}
+button{font:inherit;cursor:pointer;color:inherit}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.wrap{max-width:1180px;margin:0 auto;padding:0 clamp(20px,4vw,56px)}
+
+/* header */
+header{background:var(--card);border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:76px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
+.logo{width:34px;height:34px;border-radius:9px;background:var(--accent);display:grid;place-items:center;flex-shrink:0}
+.brand b{font:700 20px/1 "Space Grotesk",sans-serif}
+.brand small{font-size:13px;color:var(--mute);margin-left:4px}
+nav{display:flex;align-items:center;gap:4px}
+nav a{font-size:14px;text-decoration:none;padding:10px 12px;border-radius:8px}
+.icon-btn{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center}
+.icon-btn svg{stroke:var(--ink-2)}
+.icon-btn:hover{border-color:var(--line-2)}
+
+/* hero */
+.hero{text-align:center;padding:48px 0 36px;display:flex;flex-direction:column;align-items:center;gap:14px}
+h1{margin:0;font:700 clamp(28px,4.4vw,44px)/1.1 "Space Grotesk",sans-serif;letter-spacing:-.01em;max-width:820px}
+.lede{margin:0;font-size:17px;color:var(--mute)}
+form{margin-top:10px;width:100%;max-width:820px;display:flex;gap:10px;padding:8px;background:var(--card);border:1px solid var(--line-2);border-radius:14px;box-shadow:0 4px 16px rgba(17,19,24,.06)}
+form input{flex:1;border:0;outline:0;font:inherit;font-size:16px;padding:0 14px;color:var(--ink);background:transparent;height:48px}
+form input::placeholder{color:var(--mute)}
+form:focus-within{border-color:var(--ink-2)}
+.btn{height:48px;padding:0 22px;border-radius:10px;border:0;background:var(--accent);color:#fff;font-size:15px;font-weight:600;white-space:nowrap}
+.btn:hover{background:var(--accent-2)}
+.btn:disabled{opacity:.6;cursor:progress}
+.btn-soft{height:48px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:15px;font-weight:500;color:var(--ink-2)}
+.btn-soft:hover{border-color:var(--line-2)}
+.msg{min-height:22px;font-size:14px;color:var(--accent);margin:0}
+.btns{display:flex;gap:10px}
+
+/* results */
+.results{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:28px;padding-bottom:36px}
+.results[hidden]{display:none}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:16px;align-self:start}
+.frame{position:relative;aspect-ratio:16/9;border-radius:10px;background:var(--ph);overflow:hidden;display:grid;place-items:center}
+.frame img{width:100%;height:100%;object-fit:contain;display:block}
+.badge{position:absolute;top:12px;left:12px;background:var(--accent);color:#fff;font-size:12px;font-weight:600;padding:5px 10px;border-radius:999px}
+.meta{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.meta-text{display:flex;flex-direction:column;gap:4px;flex:1 1 220px}
+.title{font-size:16px;font-weight:600;overflow-wrap:anywhere}
+.sub{font-size:13px;color:var(--mute);overflow-wrap:anywhere}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.b-out{height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line-2);background:var(--card);font-size:14px;font-weight:500}
+.b-out:hover{border-color:var(--ink-2)}
+.b-dark{height:44px;padding:0 20px;border-radius:10px;border:0;background:var(--ink);color:var(--bg);font-size:14px;font-weight:600}
+.b-dark:hover{opacity:.9}
+.side{display:flex;flex-direction:column;gap:14px}
+.row-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h2{margin:0;font-size:16px;font-weight:600}
+.seg{display:flex;background:var(--soft);border-radius:9px;padding:3px}
+.seg button{height:34px;padding:0 14px;border:0;border-radius:7px;background:transparent;font-size:13px;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.sizes{display:flex;flex-direction:column;gap:12px;list-style:none;margin:0;padding:0}
+.size{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}
+.size.on{border-color:var(--accent)}
+.size .th{width:96px;height:54px;border-radius:6px;background:var(--ph);flex-shrink:0;overflow:hidden;border:0;padding:0}
+.size .th img{width:100%;height:100%;object-fit:cover;display:block}
+.size .tx{flex:1;display:flex;flex-direction:column;gap:2px}
+.size .tx b{font-size:14px}
+.size .tx span{font-size:12px;color:var(--mute)}
+.note{margin:0;font-size:12px;color:var(--mute)}
+.dl svg{stroke:var(--ink-2)}
+
+/* recent */
+.recent{padding-bottom:48px}
+.recent .row-head{margin-bottom:14px}
+.link-btn{height:40px;padding:0 12px;border:0;background:transparent;font-size:13px;color:var(--mute)}
+.link-btn:hover{color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px;list-style:none;margin:0;padding:0}
+.grid button{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:8px;width:100%}
+.grid button:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:8px}
+.grid img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;background:var(--soft)}
+.grid span{font-size:13px;color:var(--ink-2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.empty{font-size:14px;color:var(--mute);margin:0}
+
+/* how */
+.how{border-top:1px solid var(--line);padding:36px 0 44px}
+.how ol{margin:14px 0 0;padding-left:20px;color:var(--ink-2);font-size:15px;display:grid;gap:8px;max-width:760px}
+
+footer{border-top:1px solid var(--line);font-size:13px;color:var(--mute)}
+footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:18px;padding-bottom:18px}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:.2s;max-width:calc(100% - 40px);text-align:center;z-index:9}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* tablet */
+@media (max-width:980px){
+  .results{grid-template-columns:1fr}
+  .sizes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .hero{text-align:left;align-items:stretch}
+  .brand small,.nav-text{display:none}
+}
+/* phone */
+@media (max-width:600px){
+  header .wrap{min-height:68px}
+  .hero{padding:24px 0 24px}
+  form{flex-direction:column;gap:8px}
+  form input{padding:0 10px}
+  .btns .btn{flex:1}
+  .panel{padding:14px}
+  .meta{flex-direction:column;align-items:stretch}
+  .meta-text{flex:none}
+  .actions button{flex:1;height:48px}
+  .actions .b-dark{flex:2}
+  .sizes{display:flex}
+  .size{padding:8px}
+  .size .th{width:72px;height:40px}
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .lede{font-size:15px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a class="brand" href="./" aria-label="ThumbGrab home">
+      <span class="logo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z" fill="#fff"/></svg></span>
+      <b>ThumbGrab</b><small>by Tenplus Digital</small>
+    </a>
+    <nav>
+      <a class="nav-text" href="#recent">History</a>
+      <a class="nav-text" href="#how">How it works</a>
+      <button class="icon-btn" id="theme" aria-label="Switch to dark mode"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <h1>Get any YouTube thumbnail in full quality</h1>
+    <p class="lede">Paste a link. Works with videos, Shorts, live streams and youtu.be links.</p>
+    <form id="form" novalidate>
+      <label for="url" class="sr">YouTube link or video ID</label>
+      <input id="url" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://www.youtube.com/watch?v=…">
+      <div class="btns">
+        <button type="button" class="btn-soft" id="paste">Paste</button>
+        <button type="submit" class="btn" id="go">Get thumbnails</button>
+      </div>
+    </form>
+    <p class="msg" id="msg" role="status" aria-live="polite"></p>
+  </section>
+
+  <section class="results" id="results" hidden aria-label="Thumbnail results">
+    <div class="panel">
+      <div class="frame">
+        <img id="big" alt="">
+        <span class="badge" id="badge"></span>
+      </div>
+      <div class="meta">
+        <div class="meta-text">
+          <span class="title" id="vtitle"></span>
+          <span class="sub" id="vsub"></span>
+        </div>
+        <div class="actions">
+          <button class="b-out" id="copy">Copy link</button>
+          <button class="b-out" id="share" hidden>Share</button>
+          <button class="b-dark" id="save">Download</button>
+        </div>
+      </div>
+    </div>
+    <div class="side">
+      <div class="row-head">
+        <h2>All sizes</h2>
+        <div class="seg" role="group" aria-label="Image format">
+          <button type="button" data-fmt="jpg" aria-pressed="true">JPG</button>
+          <button type="button" data-fmt="webp" aria-pressed="false">WebP</button>
+        </div>
+      </div>
+      <ul class="sizes" id="sizes"></ul>
+      <p class="note">Sizes this video doesn't have are hidden. Tap a size to preview it.</p>
+    </div>
+  </section>
+
+  <section class="recent" id="recent">
+    <div class="row-head">
+      <h2>Recent</h2>
+      <button class="link-btn" id="clear">Clear history</button>
+    </div>
+    <ul class="grid" id="grid"></ul>
+    <p class="empty" id="empty">Thumbnails you look up will show here. They're saved only on this device.</p>
+  </section>
+
+  <section class="how" id="how">
+    <h2>How it works</h2>
+    <ol>
+      <li>YouTube keeps every video's thumbnail in several sizes. ThumbGrab reads the video ID from your link and checks each one.</li>
+      <li>It shows the biggest size the video has: usually 1280 × 720, sometimes more for 4K uploads. Older or low-quality videos may only go up to 480 × 360.</li>
+      <li>If the creator uploaded a custom thumbnail, that's the one you get.</li>
+      <li>Everything happens in your browser. No sign-up, and nothing is uploaded.</li>
+    </ol>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Thumbnails belong to their creators. Please respect their rights when you reuse them.</span>
+    <a href="../">tenplusdigital.com</a>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const SIZES = [
+    { key: 'maxresdefault', name: 'Max resolution', dims: '1280 × 720' },
+    { key: 'sddefault', name: 'Standard', dims: '640 × 480' },
+    { key: 'hqdefault', name: 'High', dims: '480 × 360' },
+    { key: 'mqdefault', name: 'Medium', dims: '320 × 180' }
+  ];
+  const HIST_KEY = 'thumbgrab.history';
+  const THEME_KEY = 'thumbgrab.theme';
+  const isTouch = matchMedia('(pointer: coarse)').matches;
+
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+  };
+
+  let state = { id: null, title: '', fmt: 'jpg', found: [], current: null };
+  let runToken = 0;
+
+  // ---------- theme ----------
+  const themeBtn = $('theme');
+  function applyTheme(t) {
+    document.documentElement.dataset.theme = t;
+    themeBtn.setAttribute('aria-label', t === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
+    themeBtn.innerHTML = t === 'dark'
+      ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>'
+      : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
+    document.querySelector('meta[name=theme-color]').content = t === 'dark' ? '#111318' : '#F5F5F2';
+  }
+  applyTheme(store.get(THEME_KEY, matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+  themeBtn.onclick = () => {
+    const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    store.set(THEME_KEY, t); applyTheme(t);
+  };
+
+  // ---------- helpers ----------
+  let toastTimer;
+  function toast(text) {
+    const t = $('toast'); t.textContent = text; t.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+  }
+  function setMsg(text) { $('msg').textContent = text || ''; }
+
+  function parseId(input) {
+    const s = (input || '').trim();
+    if (!s) return null;
+    if (/^[\w-]{11}$/.test(s)) return s;
+    let u;
+    try { u = new URL(/^https?:\/\//i.test(s) ? s : 'https://' + s); } catch { return null; }
+    const host = u.hostname.replace(/^(www\.|m\.|music\.)/, '');
+    let id = null;
+    if (host === 'youtu.be') id = u.pathname.split('/')[1];
+    else if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
+      id = u.searchParams.get('v');
+      if (!id) {
+        const m = u.pathname.match(/^\/(?:shorts|embed|live|v|e)\/([\w-]{11})/);
+        if (m) id = m[1];
+      }
+    } else if (host === 'i.ytimg.com' || host === 'img.youtube.com') {
+      const m = u.pathname.match(/\/vi(?:_webp)?\/([\w-]{11})\//);
+      if (m) id = m[1];
+    }
+    return id && /^[\w-]{11}$/.test(id) ? id : null;
+  }
+
+  const urlFor = (id, key, fmt) => fmt === 'webp'
+    ? `https://i.ytimg.com/vi_webp/${id}/${key}.webp`
+    : `https://i.ytimg.com/vi/${id}/${key}.jpg`;
+
+  // Loads an image; resolves with its real size, or null if YouTube has no such size.
+  // (A missing size comes back as a 404 or as a 120 × 90 grey placeholder.)
+  function probe(src) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.referrerPolicy = 'no-referrer';
+      img.onload = () => resolve(img.naturalWidth > 120 ? { w: img.naturalWidth, h: img.naturalHeight } : null);
+      img.onerror = () => resolve(null);
+      img.src = src;
+    });
+  }
+
+  async function fetchTitle(id) {
+    try {
+      const r = await fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent('https://www.youtube.com/watch?v=' + id)}`);
+      if (r.ok) { const j = await r.json(); return j.title || ''; }
+    } catch {}
+    try {
+      const r = await fetch(`https://noembed.com/embed?url=${encodeURIComponent('https://www.youtube.com/watch?v=' + id)}`);
+      if (r.ok) { const j = await r.json(); return j.title || ''; }
+    } catch {}
+    return '';
+  }
+
+  // ---------- main lookup ----------
+  async function lookup(id, { fmt = state.fmt, keepTitle = false } = {}) {
+    const token = ++runToken;
+    setMsg('');
+    $('go').disabled = true; $('go').textContent = 'Checking…';
+    const titleP = keepTitle ? Promise.resolve(state.title) : fetchTitle(id);
+    let results = await Promise.all(SIZES.map(async (s) => ({ ...s, url: urlFor(id, s.key, fmt), real: await probe(urlFor(id, s.key, fmt)) })));
+    let usedFmt = fmt;
+    if (fmt === 'webp' && !results.some((r) => r.real)) {
+      results = await Promise.all(SIZES.map(async (s) => ({ ...s, url: urlFor(id, s.key, 'jpg'), real: await probe(urlFor(id, s.key, 'jpg')) })));
+      usedFmt = 'jpg';
+      toast('WebP isn’t available for this video, showing JPG.');
+    }
+    if (token !== runToken) return;
+    $('go').disabled = false; $('go').textContent = 'Get thumbnails';
+    const found = results.filter((r) => r.real);
+    if (!found.length) {
+      $('results').hidden = true;
+      setMsg('No thumbnail found. Check the link: the video may be private, deleted or not exist.');
+      return;
+    }
+    state = { ...state, id, fmt: usedFmt, found, current: found[0] };
+    setFmtButtons(usedFmt);
+    render();
+    const title = await titleP;
+    if (token !== runToken) return;
+    state.title = title;
+    $('vtitle').textContent = title || 'YouTube video';
+    addHistory(id, title);
+    const q = new URLSearchParams(location.search);
+    if (q.get('v') !== id) history.replaceState(null, '', '?v=' + id);
+  }
+
+  function render() {
+    const { id, found, current } = state;
+    $('results').hidden = false;
+    const big = $('big');
+    big.src = current.url;
+    big.alt = `Thumbnail, ${current.real.w} × ${current.real.h}`;
+    $('badge').textContent = `${current === found[0] ? 'Best available' : current.name} · ${current.real.w} × ${current.real.h}`;
+    $('vtitle').textContent = state.title || 'Loading title…';
+    $('vsub').textContent = `Video ID: ${id} · ${current.key}.${state.fmt}`;
+    const ul = $('sizes'); ul.innerHTML = '';
+    found.forEach((s) => {
+      const li = document.createElement('li');
+      li.className = 'size' + (s === current ? ' on' : '');
+      li.innerHTML = `<button class="th" aria-label="Preview ${s.name}"><img alt="" loading="lazy" referrerpolicy="no-referrer"></button>
+        <div class="tx"><b></b><span></span></div>
+        <button class="icon-btn dl" aria-label="Download ${s.name}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14"/></svg></button>`;
+      li.querySelector('img').src = s.url;
+      li.querySelector('b').textContent = s.name;
+      li.querySelector('.tx span').textContent = `${s.real.w} × ${s.real.h} · ${s.key}`;
+      li.querySelector('.th').onclick = () => { state.current = s; render(); };
+      li.querySelector('.dl').onclick = () => save(s);
+      ul.appendChild(li);
+    });
+  }
+
+  // ---------- saving ----------
+  const fileName = (s) => `${(state.title || state.id).replace(/[\\/:*?"<>|]+/g, '').replace(/\s+/g, ' ').trim().slice(0, 80) || state.id} (${s.real.w}x${s.real.h}).${state.fmt}`;
+
+  async function getBlob(url) {
+    const r = await fetch(url, { mode: 'cors', referrerPolicy: 'no-referrer' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.blob();
+  }
+
+  async function save(s) {
+    const name = fileName(s);
+    let blob;
+    try { blob = await getBlob(s.url); } catch { blob = null; }
+    if (!blob) {
+      // The browser blocked a direct download: open the image so it can be saved by hand.
+      window.open(s.url, '_blank', 'noopener');
+      toast(isTouch ? 'Opened the image. Press and hold it, then Save.' : 'Opened the image. Right-click it, then Save image as.');
+      return;
+    }
+    const file = new File([blob], name, { type: blob.type || (state.fmt === 'webp' ? 'image/webp' : 'image/jpeg') });
+    if (isTouch && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); return; }
+      catch (e) { if (e.name === 'AbortError') return; }
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(file); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    toast('Saved ' + name);
+  }
+
+  $('save').onclick = () => state.current && save(state.current);
+  $('copy').onclick = async () => {
+    if (!state.current) return;
+    try { await navigator.clipboard.writeText(state.current.url); toast('Image link copied'); }
+    catch { prompt('Copy this link:', state.current.url); }
+  };
+  if (navigator.share && isTouch) {
+    $('share').hidden = false; $('copy').hidden = true;
+    $('save').textContent = 'Save image';
+    $('share').onclick = () => state.current && navigator.share({ title: state.title || 'YouTube thumbnail', url: state.current.url }).catch(() => {});
+  }
+
+  // ---------- format switch ----------
+  function setFmtButtons(fmt) {
+    document.querySelectorAll('.seg button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.fmt === fmt)));
+  }
+  document.querySelectorAll('.seg button').forEach((b) => b.onclick = () => {
+    if (!state.id || b.dataset.fmt === state.fmt) return;
+    setFmtButtons(b.dataset.fmt);
+    lookup(state.id, { fmt: b.dataset.fmt, keepTitle: true });
+  });
+
+  // ---------- history ----------
+  function addHistory(id, title) {
+    const h = store.get(HIST_KEY, []).filter((x) => x.id !== id);
+    h.unshift({ id, title: title || '', t: Date.now() });
+    store.set(HIST_KEY, h.slice(0, 20)); renderHistory();
+  }
+  function renderHistory() {
+    const h = store.get(HIST_KEY, []);
+    const grid = $('grid'); grid.innerHTML = '';
+    $('empty').hidden = h.length > 0; $('clear').hidden = !h.length;
+    h.slice(0, 10).forEach((x) => {
+      const li = document.createElement('li');
+      li.innerHTML = '<button><img alt="" loading="lazy" referrerpolicy="no-referrer"><span></span></button>';
+      li.querySelector('img').src = urlFor(x.id, 'mqdefault', 'jpg');
+      li.querySelector('span').textContent = x.title || x.id;
+      li.querySelector('button').onclick = () => {
+        $('url').value = 'https://youtu.be/' + x.id;
+        state.title = x.title;
+        lookup(x.id);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      };
+      grid.appendChild(li);
+    });
+  }
+  $('clear').onclick = () => { store.set(HIST_KEY, []); renderHistory(); toast('History cleared'); };
+
+  // ---------- input ----------
+  function go() {
+    const id = parseId($('url').value);
+    if (!id) { setMsg($('url').value.trim() ? 'That doesn’t look like a YouTube link.' : 'Paste a YouTube link first.'); $('url').focus(); return; }
+    state.title = '';
+    lookup(id);
+  }
+  $('form').onsubmit = (e) => { e.preventDefault(); go(); };
+  $('url').addEventListener('paste', () => setTimeout(() => { if (parseId($('url').value)) go(); }, 0));
+  $('paste').onclick = async () => {
+    try {
+      const t = await navigator.clipboard.readText();
+      if (t) { $('url').value = t.trim(); go(); return; }
+    } catch {}
+    $('url').focus();
+    toast(isTouch ? 'Press and hold in the box, then Paste.' : 'Press Ctrl+V (⌘V on Mac) to paste.');
+  };
+
+  // ---------- start ----------
+  renderHistory();
+  const q = new URLSearchParams(location.search);
+  const startId = parseId(q.get('v') || q.get('url') || q.get('text') || '');
+  if (startId) { $('url').value = 'https://youtu.be/' + startId; lookup(startId); }
+})();
+</script>
+</body>
+</html>
